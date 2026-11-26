@@ -116,6 +116,7 @@ export async function lmsKeygen(
 export async function lmsSign(
   message: Uint8Array,
   privateKey: LMSPrivateKey,
+  onReserved?: () => void,
 ): Promise<{
   signature: Uint8Array;
   qUsed: number;
@@ -129,6 +130,11 @@ export async function lmsSign(
     throw new Error(`LMS index reuse detected for q=${q}`);
   }
 
+  // Reserve before the first await. A failed operation still consumes this leaf.
+  privateKey.usedIndexes.add(q);
+  privateKey.q = q + 1;
+  onReserved?.();
+
   const otsSig = await lmotsSign(message, {
     I: privateKey.I,
     q,
@@ -137,9 +143,6 @@ export async function lmsSign(
 
   const authPath = computeAuthPath(privateKey.treeNodes, q, privateKey.h);
   const signature = concatBytes(u32(q), otsSig, u32(privateKey.typecode), ...authPath);
-
-  privateKey.usedIndexes.add(q);
-  privateKey.q += 1;
 
   return {
     signature,

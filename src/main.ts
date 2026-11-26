@@ -132,7 +132,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-2" aria-labelledby="h2-ex2">
           <h2 id="h2-ex2">Exhibit 2: Signing Consumes State</h2>
-          <p class="muted">State is enforced with localStorage used-index tracking and q monotonic updates.</p>
+          <p class="muted">An LMS signer reserves one leaf for each signing request. The next index advances before the signature is ready. A failed request can consume a leaf. This lesson keeps the key in this tab and records used indexes in localStorage.</p>
           <div class="controls stacked">
             <label for="lms-message">Message</label>
             <input id="lms-message" value="Firmware v2.3.1 release" aria-describedby="lms-sign-status" />
@@ -234,7 +234,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">Root H=5 signs leaf-tree public keys; each leaf tree signs up to 1024 messages.</p>
+          <p class="muted">The height-5 root can certify 32 leaf trees. Each height-10 leaf tree can sign 1,024 messages. A fresh leaf tree starts at index 0 with a different key.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -645,12 +645,14 @@ async function handleLmsSign(repeatOnly = false): Promise<void> {
   setButtonBusy(btnAgain, true, 'Signing...');
   try {
     const msgBytes = textEncoder.encode(input.value);
-    const { signature, qUsed, remainingSignatures } = await lmsSign(msgBytes, lmsPrivateKey);
-    const ok = await lmsVerify(msgBytes, signature, lmsPublicKey);
+    const signingKey = lmsPrivateKey;
+    const verificationKey = lmsPublicKey;
+    const { signature, qUsed, remainingSignatures } = await lmsSign(msgBytes, signingKey, persistUsedIndexes);
+    const ok = await lmsVerify(msgBytes, signature, verificationKey);
+    if (signingKey !== lmsPrivateKey) return;
     lastLmsSignature = signature;
     lastLmsQ = qUsed;
 
-    persistUsedIndexes();
     updateAllLmsViews();
 
     sigBox.textContent = `${signature.length} bytes\n${bytesToHex(signature).slice(0, 220)}...`;
@@ -661,6 +663,7 @@ async function handleLmsSign(repeatOnly = false): Promise<void> {
       status.textContent += ' (Signed same message with next leaf as expected.)';
     }
   } catch (err) {
+    updateAllLmsViews();
     status.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
     status.className = 'note critical';
   } finally {

@@ -140,7 +140,19 @@ async function rotateLeafIfNeeded(privateKey: HSSPrivateKey): Promise<void> {
   privateKey.levelUsed = nextLevel;
 }
 
-export async function hssSign(message: Uint8Array, privateKey: HSSPrivateKey): Promise<Uint8Array> {
+// Each hierarchy has its own signing queue, including rotation of its active tree.
+const pendingSignatures = new WeakMap<HSSPrivateKey, Promise<void>>();
+
+export function hssSign(message: Uint8Array, privateKey: HSSPrivateKey): Promise<Uint8Array> {
+  const input = Uint8Array.from(message);
+  const previous = pendingSignatures.get(privateKey) ?? Promise.resolve();
+  const signature = previous.then(() => signWithActiveTree(input, privateKey));
+  // The caller receives any signing error. Later requests can use the next available leaf.
+  pendingSignatures.set(privateKey, signature.then(() => undefined, () => undefined));
+  return signature;
+}
+
+async function signWithActiveTree(message: Uint8Array, privateKey: HSSPrivateKey): Promise<Uint8Array> {
   await rotateLeafIfNeeded(privateKey);
 
   const leafSig = await lmsSign(message, privateKey.activeLeafLMSKey);

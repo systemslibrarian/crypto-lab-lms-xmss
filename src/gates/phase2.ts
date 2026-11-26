@@ -54,6 +54,27 @@ async function run(): Promise<void> {
   assert(ok2, 'Second LMS signature did not verify');
   logPass('Second signature increments q and verifies');
 
+  const messages = ['Library opening notice', 'Library closing notice'].map((text) => textEncoder.encode(text));
+  const nextIndex = privateKey.q;
+  const pending = messages.map((input) => lmsSign(input, privateKey));
+  assert(privateKey.q === nextIndex + messages.length, 'LMS must reserve both leaves before returning signatures');
+  for (const [i, result] of (await Promise.all(pending)).entries()) {
+    assert(result.qUsed === nextIndex + i, 'Overlapping LMS requests must receive distinct indexes');
+    assert(await lmsVerify(messages[i], result.signature, publicKey), 'Overlapping LMS signature failed to verify');
+  }
+  logPass('Overlapping LMS requests reserve two leaves and both signatures verify');
+
+  const beforeFailure = privateKey.q;
+  const failure = await Promise.allSettled([lmsSign(message, privateKey, () => {
+    throw new Error('Simulated storage write failure');
+  })]);
+  assert(failure[0].status === 'rejected', 'Failed reservation persistence must stop the signature');
+  assert(privateKey.usedIndexes.has(beforeFailure), 'Failed request must keep its reserved leaf spent');
+  const next = await lmsSign(message, privateKey);
+  assert(next.qUsed === beforeFailure + 1, 'Retry must use a fresh leaf');
+  assert(await lmsVerify(message, next.signature, publicKey), 'Retried signature must verify');
+  logPass('A failed signing request consumes its reserved leaf and the following request verifies');
+
   const corruptedState = clonePrivateKey(privateKey);
   corruptedState.q = first.qUsed;
   let reuseBlocked = false;

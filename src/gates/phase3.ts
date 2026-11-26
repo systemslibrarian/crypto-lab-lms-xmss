@@ -105,16 +105,23 @@ async function run(): Promise<void> {
   }
   logPass('10 consecutive signatures verify');
 
-  // Fast rollover test: tiny trees (root H=2, leaf H=2) force leaf regeneration quickly.
+  // Height-5 trees use 32 message leaves before rotating.
   const small = await hssKeygen(undefined, { rootH: 5, leafH: 5 });
   const initialLevel = small.privateKey.levelUsed;
-  for (let i = 0; i < 40; i += 1) {
+  for (let i = 0; i < 31; i += 1) {
     const m = textEncoder.encode(`small-hss-${i}`);
     const s = await hssSign(m, small.privateKey);
     assert(await hssVerify(m, s, small.publicKey), `Small HSS signature ${i} failed`);
   }
+  const rolloverMessages = Array.from({ length: 9 }, (_, i) => textEncoder.encode(`rollover notice ${i}`));
+  const rolloverSignatures = await Promise.all(rolloverMessages.map((m) => hssSign(m, small.privateKey)));
+  for (const [i, signature] of rolloverSignatures.entries()) {
+    assert(await hssVerify(rolloverMessages[i], signature, small.publicKey), 'Queued HSS signature failed verification');
+  }
+  assert(small.privateKey.rootLMSKey.q === 2, 'Exactly two leaf trees should be certified');
+  assert(small.privateKey.activeLeafLMSKey.q === 8, 'Exactly eight reservations belong to the second tree');
   assert(
-    small.privateKey.levelUsed > initialLevel,
+    small.privateKey.levelUsed === initialLevel + 1,
     'Leaf regeneration did not advance levelUsed during exhaustion test',
   );
   logPass('Leaf tree exhaustion triggers regeneration');
