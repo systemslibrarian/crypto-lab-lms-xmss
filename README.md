@@ -52,7 +52,7 @@ Walk the seven exhibits: generate LM-OTS and LMS keys, see the one-way Winternit
 
 ## Real-World Usage
 
-LMS/XMSS are the stateful hash-based signatures standardised for firmware and software signing, and they appear in shipping platform trust chains:
+NIST SP 800-208 approves parameter sets for LMS and XMSS. The Cisco examples below document shipped LMS firmware verification. The TCG entries identify algorithms in a registry.
 
 - **Cisco firmware signing**: Cisco signs the ROMMON bootloader with LMS (`LMS_SHA256_M24_H20` / `LMOTS_SHA256_N24_W4`) on Catalyst 9000 Smart Switches running IOS XE 26.1/26.2 ([Cisco Trustworthy Systems Guide, Post-Quantum Cryptography](https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/sec-crypto/tws/trustworthy-systems-guide/post-quantum-cryptography.html)) and on Cisco 8000 Series Secure Routers ([Cisco blog, 10 November 2026](https://blogs.cisco.com/networking/safeguard-your-wan-from-quantum-threats-part-2-the-cnsa-2-0-blueprint)).
 - **TCG Algorithm Registry**: identifiers `TPM_ALG_LMS` (0x0070) and `TPM_ALG_XMSS` (0x0071), referencing SP 800-208, were added in Revision 1.33 (March 2023) and are retained in Version 2.0 (July 2025) ([TCG Algorithm Registry](https://trustedcomputinggroup.org/resource/tcg-algorithm-registry/)). The TPM 2.0 Library Part 2 (Version 185, March 2026) lists only algorithms the Library currently supports, and LMS/XMSS are not yet among them ([TPM 2.0 Library Specification](https://trustedcomputinggroup.org/resource/tpm-library-specification/)).
