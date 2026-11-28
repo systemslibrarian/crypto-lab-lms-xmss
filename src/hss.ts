@@ -1,5 +1,6 @@
+import { LMOTS_PARAMS } from './lmots';
 import { concatBytes, u32 } from './bytes';
-import { lmsKeygen, lmsSign, lmsVerify, signaturesRemaining } from './lms';
+import { lmsHeight, lmsKeygen, lmsSign, lmsVerify, signaturesRemaining } from './lms';
 import type { LMSPrivateKey, LMSPublicKey } from './lms';
 
 const DEFAULT_ROOT_H = 5;
@@ -23,16 +24,6 @@ const HSS_LEVELS = 2;
  */
 function encodeLmsPublicKey(key: LMSPublicKey): Uint8Array {
   return concatBytes(u32(key.typecode), u32(key.otsTypecode), key.I, key.T1);
-}
-
-function hFromLmsTypecode(typecode: number): number {
-  if (typecode === 0x00000005) {
-    return 5;
-  }
-  if (typecode === 0x00000006) {
-    return 10;
-  }
-  throw new Error(`Unsupported LMS typecode: 0x${typecode.toString(16)}`);
 }
 
 export interface HSSPrivateKey {
@@ -167,7 +158,7 @@ export async function hssVerify(
   signature: Uint8Array,
   publicKey: HSSPublicKey,
 ): Promise<boolean> {
-  if (publicKey.L !== HSS_LEVELS) {
+  if (!publicKey?.rootLMSPublicKey || publicKey.L !== HSS_LEVELS || !(signature instanceof Uint8Array)) {
     return false;
   }
 
@@ -188,7 +179,8 @@ export async function hssVerify(
     return false;
   }
 
-  const rootH = hFromLmsTypecode(publicKey.rootLMSPublicKey.typecode);
+  const rootH = lmsHeight(publicKey.rootLMSPublicKey.typecode);
+  if (rootH === undefined || publicKey.rootLMSPublicKey.otsTypecode !== LMOTS_PARAMS.typecode) return false;
   const rootSigLen = 4 + 1124 + 4 + rootH * 32;
   if (signature.length < offset + rootSigLen + 4 + 4 + 16 + 32) {
     return false;
@@ -224,7 +216,8 @@ export async function hssVerify(
     T1: leafT1,
   };
 
-  const leafH = hFromLmsTypecode(leafTypecode);
+  const leafH = lmsHeight(leafTypecode);
+  if (leafH === undefined || leafOtsTypecode !== LMOTS_PARAMS.typecode) return false;
   const leafSigLen = 4 + 1124 + 4 + leafH * 32;
   if (signature.length !== offset + leafSigLen) {
     return false;

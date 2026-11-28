@@ -2,7 +2,7 @@
 
 ## What It Is
 
-Browser-based educational demo of Leighton-Micali Signatures (LMS) and the Hierarchical Signature System (HSS), following RFC 8554 and NIST SP 800-208 using SHA-256.
+Browser-based educational demo of Leighton-Micali Signatures (LMS) and the Hierarchical Signature System (HSS), using the RFC 8554 algorithms and SHA-256. XMSS is included for comparison only. The browser signer keeps its counter in memory. NIST SP 800-208 requires protected signing hardware and persistent state.
 
 This project demonstrates stateful hash-based signatures in the browser:
 

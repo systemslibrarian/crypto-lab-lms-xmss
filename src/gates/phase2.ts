@@ -1,3 +1,4 @@
+import { hssVerify } from '../hss';
 import { concatBytes, hexToBytes, textEncoder, u32 } from '../bytes';
 import { lmsKeygen, lmsSign, lmsVerify } from '../lms';
 import type { LMSPrivateKey, LMSPublicKey } from '../lms';
@@ -42,13 +43,18 @@ async function run(): Promise<void> {
   assert(elapsedMs < 30_000, `lmsKeygen exceeded 30 seconds (${elapsedMs}ms) for H=5`);
   logPass(`lmsKeygen H=5 completed in ${elapsedMs}ms (gate limit: 30s)`);
 
+  for (const options of [{h: 3}, {h: 10, typecode: 5}, {h: 5, typecode: 6}, {typecode: 99}]) {
+    let refused = false;
+    try { await lmsKeygen(undefined, options); } catch (error) { refused = error instanceof RangeError; }
+    assert(refused, 'Unsupported parameter combination must be refused');
+  }
+
   const message = textEncoder.encode('Firmware v2.3.1 release');
-  const first = await lmsSign(message, privateKey);
+  const [first, second] = await Promise.all([lmsSign(message, privateKey), lmsSign(message, privateKey)]);
   const ok1 = await lmsVerify(message, first.signature, publicKey);
   assert(ok1, 'LMS sign + verify round-trip failed');
   logPass('LMS sign + verify round-trip');
 
-  const second = await lmsSign(message, privateKey);
   assert(second.qUsed === first.qUsed + 1, 'LMS q did not increment between signatures');
   const ok2 = await lmsVerify(message, second.signature, publicKey);
   assert(ok2, 'Second LMS signature did not verify');
@@ -124,6 +130,17 @@ async function run(): Promise<void> {
     T1: tc1Sig.slice(leafPubOffset + 24, leafPubOffset + 56),
   };
   const leafSig = tc1Sig.slice(leafPubOffset + 56);
+  const hierarchy = { L: 2, rootLMSPublicKey: rootPub };
+  assert(await hssVerify(tc1Msg, tc1Sig, hierarchy), 'Published HSS signature must verify');
+  for (const field of ['typecode', 'otsTypecode'] as const) {
+    assert(!(await hssVerify(tc1Msg, tc1Sig, { ...hierarchy, rootLMSPublicKey: { ...rootPub, [field]: 99 } })), 'Unsupported root public-key parameter');
+    assert(!(await lmsVerify(tc1Msg, leafSig, { ...leafPub, [field]: 99 })), 'Unsupported leaf public-key parameter');
+    const malformed = tc1Sig.slice();
+    new DataView(malformed.buffer).setUint32(leafPubOffset + (field === 'typecode' ? 0 : 4), 99);
+    assert(!(await hssVerify(tc1Msg, malformed, hierarchy)), 'Unsupported signed child public-key parameter');
+  }
+  logPass('HSS verifies the published hierarchy and rejects unknown LMS and LM-OTS types');
+
 
   assert(
     await lmsVerify(tc1Msg, leafSig, leafPub),

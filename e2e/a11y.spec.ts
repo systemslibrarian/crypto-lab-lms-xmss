@@ -8,8 +8,8 @@ import { boot, driveAllStates, expectBaselineNotStale, NARROW } from './gate';
  * first attempted with no key (its own failure branch), then the 1024-leaf
  * Merkle key is generated, a leaf inspected, two messages signed, q corrupted,
  * private state exported, the Winternitz chains drawn, the forgery mounted, and
- * the HSS hierarchy keyed and signed. Every resulting state is scanned in both
- * themes at desktop and phone width.
+ * the HSS hierarchy keyed and signed. Every resulting state is scanned in the dark
+ * theme at desktop and phone width.
  *
  * See `gate.ts` for why nothing is injected into the page, why each scan
  * asserts its content first, and why `violations` is not the whole oracle.

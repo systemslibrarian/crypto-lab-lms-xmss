@@ -96,7 +96,7 @@ function setupLayout(): void {
         </div>
         <aside class="cl-hero-why" aria-label="Why it matters">
           <span class="cl-hero-why-label">WHY IT MATTERS</span>
-          <p class="cl-hero-why-text">Each LM-OTS index is one-time-use: reuse it once and an attacker who sees only the signatures can forge new messages the real key accepts. These schemes guard firmware and boot chains, where a broken index is a compromised device.</p>
+          <p class="cl-hero-why-text">Each LM-OTS key is allocated to one message. Reusing its index violates that requirement and may allow forgery. Firmware signers must keep allocation state across restarts.</p>
         </aside>
       </header>
 
@@ -106,6 +106,7 @@ function setupLayout(): void {
           This scheme packs 1024 of them into a Merkle tree so a single public key can sign 1024 times.
           <strong>This demo shows what breaks when you use one twice.</strong>
         </p>
+        <p>The executable schemes here are LMS and HSS. XMSS appears for comparison. This browser illustrates RFC 8554 and does not provide the protected signing hardware or persistent state required by the NIST profile.</p>
         <p class="framing-order">Read top to bottom: build the tree (1), spend a key (2), see the one-way chain each key is made of (3), then watch a single reused index get weaponized into a live forgery (4).</p>
         <dl class="glossary" aria-label="Notation used in this demo">
           <div><dt>I</dt><dd>this tree's random 16-byte ID (public)</dd></div>
@@ -234,7 +235,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">Root H=5 signs leaf-tree public keys; each leaf tree signs up to 1024 messages.</p>
+          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit holds its allocation state in browser memory. A deployed signer must durably reserve each index before releasing a signature.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -257,7 +258,7 @@ function setupLayout(): void {
           <div class="decision mono">
             Need PQ signatures?
             Yes -> Need unlimited signatures?
-            Yes -> Use SLH-DSA (stateless)
+            Yes -> Evaluate stateless ML-DSA or SLH-DSA for your policy, performance and signature-size requirements
             No -> Can you manage state reliably?
             Yes -> Evaluate LMS/XMSS parameters and aggregate-use limits
             No -> Use stateless schemes

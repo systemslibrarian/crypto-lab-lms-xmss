@@ -18,11 +18,6 @@ export const LMS_PARAMS = {
   publicKeyBytes: 56,
 } as const;
 
-const LMS_TYPE_TO_H: Record<number, number> = {
-  0x00000005: 5,
-  0x00000006: 10,
-};
-
 export interface LMSPrivateKey {
   typecode: number;
   otsTypecode: number;
@@ -42,12 +37,11 @@ export interface LMSPublicKey {
   T1: Uint8Array;
 }
 
-function hFromTypecode(typecode: number): number {
-  const h = LMS_TYPE_TO_H[typecode];
-  if (h === undefined) {
-    throw new Error(`Unsupported LMS typecode: 0x${typecode.toString(16)}`);
-  }
-  return h;
+/** Heights implemented by this lesson, indexed by the RFC 8554 typecode. */
+export function lmsHeight(typecode: number): number | undefined {
+  if (typecode === 5) return 5;
+  if (typecode === 6) return 10;
+  return undefined;
 }
 
 async function computeLeafHash(I: Uint8Array, leafNodeNumber: number, otsPublicKey: Uint8Array): Promise<Uint8Array> {
@@ -70,8 +64,11 @@ export async function lmsKeygen(
   privateKey: LMSPrivateKey;
   publicKey: LMSPublicKey;
 }> {
-  const h = options?.h ?? LMS_PARAMS.h;
-  const typecode = options?.typecode ?? (h === 5 ? 0x00000005 : 0x00000006);
+  const typecode = options?.typecode ?? (options?.h === 5 ? 5 : LMS_PARAMS.typecode);
+  const h = lmsHeight(typecode);
+  if (h === undefined || (options?.h !== undefined && options.h !== h)) {
+    throw new RangeError('Unsupported LMS height and typecode combination');
+  }
   const maxQ = 1 << h;
 
   const I = randomBytes(16);
@@ -129,6 +126,10 @@ export async function lmsSign(
     throw new Error(`LMS index reuse detected for q=${q}`);
   }
 
+  // Consume the leaf before asynchronous work so active requests cannot share it.
+  privateKey.usedIndexes.add(q);
+  privateKey.q += 1;
+
   const otsSig = await lmotsSign(message, {
     I: privateKey.I,
     q,
@@ -137,9 +138,6 @@ export async function lmsSign(
 
   const authPath = computeAuthPath(privateKey.treeNodes, q, privateKey.h);
   const signature = concatBytes(u32(q), otsSig, u32(privateKey.typecode), ...authPath);
-
-  privateKey.usedIndexes.add(q);
-  privateKey.q += 1;
 
   return {
     signature,
@@ -153,7 +151,12 @@ export async function lmsVerify(
   signature: Uint8Array,
   publicKey: LMSPublicKey,
 ): Promise<boolean> {
-  const h = hFromTypecode(publicKey.typecode);
+  if (!publicKey || publicKey.otsTypecode !== LMOTS_PARAMS.typecode ||
+      !(publicKey.I instanceof Uint8Array) || publicKey.I.length !== 16 ||
+      !(publicKey.T1 instanceof Uint8Array) || publicKey.T1.length !== LMS_PARAMS.m ||
+      !(signature instanceof Uint8Array)) return false;
+  const h = lmsHeight(publicKey.typecode);
+  if (h === undefined) return false;
   const expectedLength = 4 + LMOTS_PARAMS.signatureBytes + 4 + h * LMS_PARAMS.m;
   if (signature.length !== expectedLength) {
     return false;
