@@ -35,6 +35,7 @@ let lastLmsSignature: Uint8Array | null = null;
 let lastLmsQ: number | null = null;
 
 let hssPrivateKey: HSSPrivateKey | null = null;
+let hssEvidenceRevision = 0;
 let hssPublicKey: HSSPublicKey | null = null;
 
 function shortHex(data: Uint8Array, chars = 16): string {
@@ -235,7 +236,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit holds its allocation state in browser memory. A deployed signer must durably reserve each index before releasing a signature.</p>
+          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory. A deployed signer must durably reserve each index before releasing a signature.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -926,9 +927,16 @@ function renderHssState(): void {
   `;
 }
 
+function retireHssEvidence(): void {
+  hssEvidenceRevision += 1;
+  const result = document.querySelector<HTMLDivElement>('#hss-sig');
+  if (result) result.textContent = '';
+}
+
 async function handleHssKeygen(): Promise<void> {
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-keygen');
   const progress = document.querySelector<HTMLSpanElement>('#hss-progress');
+  retireHssEvidence();
   setButtonBusy(btn, true, 'Generating...');
   if (progress) {
     progress.textContent = 'Generating HSS trees...';
@@ -941,6 +949,7 @@ async function handleHssKeygen(): Promise<void> {
       }
     });
 
+    retireHssEvidence();
     hssPrivateKey = result.privateKey;
     hssPublicKey = result.publicKey;
     renderHssState();
@@ -968,15 +977,21 @@ async function handleHssSign(): Promise<void> {
     return;
   }
 
+  retireHssEvidence();
+  const revision = hssEvidenceRevision;
+  const privateKey = hssPrivateKey;
+  const publicKey = hssPublicKey;
   setButtonBusy(btn, true, 'Signing...');
   try {
     const msg = textEncoder.encode(input.value);
-    const signature = await hssSign(msg, hssPrivateKey);
-    const ok = await hssVerify(msg, signature, hssPublicKey);
+    const signature = await hssSign(msg, privateKey);
+    const ok = await hssVerify(msg, signature, publicKey);
 
-    renderHssState();
+    if (hssPrivateKey === privateKey) renderHssState();
+    if (revision !== hssEvidenceRevision) return;
     box.textContent = `${signature.length} bytes • verify=${ok ? 'valid' : 'invalid'}\n${bytesToHex(signature).slice(0, 220)}...`;
   } catch (err) {
+    if (revision !== hssEvidenceRevision) return;
     box.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
     console.error(err);
   } finally {
@@ -1022,6 +1037,7 @@ function bindEvents(): void {
   btnHssKeygen?.addEventListener('click', () => {
     void handleHssKeygen();
   });
+  document.querySelector('#hss-message')?.addEventListener('input', retireHssEvidence);
   btnHssSign?.addEventListener('click', () => {
     void handleHssSign();
   });

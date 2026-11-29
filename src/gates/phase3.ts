@@ -105,19 +105,18 @@ async function run(): Promise<void> {
   }
   logPass('10 consecutive signatures verify');
 
-  // Fast rollover test: tiny trees (root H=2, leaf H=2) force leaf regeneration quickly.
+  // A height-5 child has 32 leaves. Queue 40 honest requests across rollover
+  // and verify each message against its own signature and the original HSS key.
   const small = await hssKeygen(undefined, { rootH: 5, leafH: 5 });
-  const initialLevel = small.privateKey.levelUsed;
-  for (let i = 0; i < 40; i += 1) {
-    const m = textEncoder.encode(`small-hss-${i}`);
-    const s = await hssSign(m, small.privateKey);
-    assert(await hssVerify(m, s, small.publicKey), `Small HSS signature ${i} failed`);
+  const messages = Array.from({ length: 40 }, (_, i) => textEncoder.encode(`small-hss-${i}`));
+  const signatures = await Promise.all(messages.map((msg) => hssSign(msg, small.privateKey)));
+  for (const [i, signature] of signatures.entries()) {
+    assert(await hssVerify(messages[i], signature, small.publicKey), `Small HSS signature ${i} failed`);
   }
-  assert(
-    small.privateKey.levelUsed > initialLevel,
-    'Leaf regeneration did not advance levelUsed during exhaustion test',
-  );
-  logPass('Leaf tree exhaustion triggers regeneration');
+  assert(small.privateKey.levelUsed === 1, 'Exactly one child rollover is needed');
+  assert(small.privateKey.rootLMSKey.q === 2, 'Root must certify one child per tree');
+  assert(small.privateKey.activeLeafLMSKey.q === 8, 'The second child must consume eight leaves');
+  logPass('40 concurrent HSS signatures verify across exactly one rollover');
 
   const tampered = new Uint8Array(sig);
   tampered[tampered.length - 1] ^= 0x01;

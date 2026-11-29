@@ -131,7 +131,22 @@ async function rotateLeafIfNeeded(privateKey: HSSPrivateKey): Promise<void> {
   privateKey.levelUsed = nextLevel;
 }
 
-export async function hssSign(message: Uint8Array, privateKey: HSSPrivateKey): Promise<Uint8Array> {
+// A signature and its child certificate must use the same active leaf tree.
+// Serialize rotation and signing on each key; a failed request must not stall the queue.
+const pendingSigns = new WeakMap<HSSPrivateKey, Promise<void>>();
+
+export function hssSign(message: Uint8Array, privateKey: HSSPrivateKey): Promise<Uint8Array> {
+  const previous = pendingSigns.get(privateKey) ?? Promise.resolve();
+  const signature = previous.then(() => signOnActiveTree(message, privateKey));
+  const settled = signature.then(() => undefined, () => undefined);
+  pendingSigns.set(privateKey, settled);
+  void settled.then(() => {
+    if (pendingSigns.get(privateKey) === settled) pendingSigns.delete(privateKey);
+  });
+  return signature;
+}
+
+async function signOnActiveTree(message: Uint8Array, privateKey: HSSPrivateKey): Promise<Uint8Array> {
   await rotateLeafIfNeeded(privateKey);
 
   const leafSig = await lmsSign(message, privateKey.activeLeafLMSKey);

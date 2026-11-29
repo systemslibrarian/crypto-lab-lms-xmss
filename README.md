@@ -17,7 +17,7 @@ The UI is built as seven exhibits focused on the key operational fact most demos
 The exhibits build the picture bottom-up so the forgery lands as understanding, not spectacle:
 
 1. **Merkle Tree of OTS Keys** — generate `LMS_SHA256_M32_H10` (1024 leaves) and inspect each leaf's state.
-2. **Signing Consumes State** — sign a message, watch `q` (the leaf index) advance and localStorage enforce single use.
+2. **Signing Consumes State** — sign a message and watch the in-memory signer reserve a leaf before signing. The browser records used indexes for the lesson. A production signer needs durable, atomic allocation state.
 3. **Inside One OTS — the Winternitz Chain** — draw the one-way hash chains a leaf is made of; sign message A, then see that a different message B needs a *shallower* depth an attacker can't reach from one signature. This is the prerequisite the forgery weaponizes.
 4. **Authentication Path Walk** — a real slice of the same Merkle tree, climbing sibling-by-sibling from the signed leaf up to the root `T[1]`.
 5. **Index Reuse → Live Forgery** — dial how many times the signer reused one index and watch the attacker's per-position reachable depth drop until a chosen malicious message is forgeable and the genuine public key accepts it.

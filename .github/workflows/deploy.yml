@@ -26,7 +26,7 @@ concurrency:
 jobs:
   reviewed-artifact:
     name: Verify the reviewed site and its production files
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '639c6d9205e4218d2fab665fb68188376aa1f824'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == 'a3a03955c893bf7e09de2c4421e4e2aaf444ed7d'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -35,25 +35,36 @@ jobs:
         with:
           fetch-depth: 2
           persist-credentials: false
-      - name: Require the reviewed revision and workflow-only changes
+      - name: Require the reviewed revision and exact correction
         run: |
-          test "$(git rev-parse HEAD^)" = "7799fd35f857da09fc5e96e41a3a20d0c703715f"
-          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml'
+          set -euo pipefail
+          test "$(git rev-parse HEAD^)" = "a3a03955c893bf7e09de2c4421e4e2aaf444ed7d"
+          git diff --exit-code HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml' ':(exclude)README.md' ':(exclude)e2e/hss-evidence.spec.ts' ':(exclude)src/gates/phase3.ts' ':(exclude)src/hss.ts' ':(exclude)src/main.ts'
+          sha256sum -c <<'SHA256'
+          a815e4b91a5d076d2acdfe875544f0869f54e13c60baf6675bb9db319629f2c6  README.md
+          483b87ef93c2511b83caf4260e132176dcc019ed2524258a6e0b95240cd5ce91  e2e/hss-evidence.spec.ts
+          c4111807713f0e615bdc9373524fa3e93904422171f8bc2534c920eeab5ea96a  src/gates/phase3.ts
+          29d85dc3fe8b9685967ed4fd0977a47407043a21b6dcaba4bc738716bfc8f189  src/hss.ts
+          ea48b2d1379e29430bfcca55c9f81cf79734d0427633dc65ba7451a63d6d19dd  src/main.ts
+          SHA256
       - uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Run the correction checks
-        run: |
-          node --import tsx --input-type=module -e "import assert from 'node:assert/strict'; import {lmotsKeygen,lmotsSign,lmotsVerify} from './src/lmots.ts'; const id=new Uint8Array(16), data=new TextEncoder().encode('Reviewed firmware manifest'); const key=await lmotsKeygen(id,0,new Uint8Array(32)); const sig=await lmotsSign(data,key.privateKey); assert.ok(await lmotsVerify(data,sig,key.publicKey,id,0));"
+      - name: Verify the RFC vector and honest concurrent rollover
+        run: node --import tsx src/gates/phase3.ts
       - run: npm run build
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify honest HSS evidence and scoped accessibility
+        run: npx --no-install playwright test e2e/hss-evidence.spec.ts e2e/hash-research.spec.ts
       - name: Match every production file to the tested build
         working-directory: dist
         run: |
           set -eu -o pipefail
           actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
-          test "${actual%% *}" = "8fa01a26b37a83459b5e86daf6c9264bee50bcda8a752de2385baa489657c708"
+          test "${actual%% *}" = "e6fdc4930778bc7e84c0919cdd6838ebe8168406f7cdf2b812d3f64b07eedc00"
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
@@ -73,7 +84,7 @@ jobs:
         uses: actions/deploy-pages@v5
 
   build:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '639c6d9205e4218d2fab665fb68188376aa1f824'
+    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != 'a3a03955c893bf7e09de2c4421e4e2aaf444ed7d'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
