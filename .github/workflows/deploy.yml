@@ -24,66 +24,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  reviewed-artifact:
-    name: Verify the reviewed site and its production files
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.event.before == '43f4658535fa8a3953b52ce883246a5ee77b16f9'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Require the reviewed revision and exact correction
-        run: |
-          set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "43f4658535fa8a3953b52ce883246a5ee77b16f9"
-          changed=$(git diff --name-only HEAD^ HEAD -- . ':(exclude).github/workflows/deploy.yml')
-          test "$changed" = "$(printf '%s\n' README.md e2e/lms-evidence.spec.ts src/main.ts)"
-          sha256sum -c <<'SHA256'
-          c53f799213401bf5e26763ed80b34aac045c481b08a8e590866c587cfff44787  README.md
-          ac4a7d3e0cae1833ec5971bf11fbd15b4e523390efea2f7e39f1217a0444386a  e2e/lms-evidence.spec.ts
-          99d8aae1429ec0fd242ed2233fe8cca14f8c2aee410abae37f10ecface066bdb  src/main.ts
-          SHA256
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Verify the RFC vector and honest concurrent rollover
-        run: node --import tsx src/gates/phase3.ts
-      - run: npm run build
-      - name: Install Chromium
-        run: npx playwright install --with-deps chromium
-      - name: Verify current LMS evidence and scoped accessibility
-        run: npx --no-install playwright test e2e/lms-evidence.spec.ts e2e/hash-research.spec.ts
-      - name: Match every production file to the tested build
-        working-directory: dist
-        run: |
-          set -eu -o pipefail
-          actual=$(find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | sha256sum)
-          test "${actual%% *}" = "a03c09d4a14a4c61125986f85e8c68985757de260212a21d1fc0bf56c13f05d2"
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  publish-reviewed-artifact:
-    name: Publish the verified site
-    needs: reviewed-artifact
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
-    environment:
-      name: github-pages
-      url: ${{ steps.publish.outputs.page_url }}
-    steps:
-      - id: publish
-        uses: actions/deploy-pages@v5
-
   build:
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main' || github.event.before != '43f4658535fa8a3953b52ce883246a5ee77b16f9'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
