@@ -221,7 +221,13 @@ textarea {
 }
 
 button {
-  border: 1px solid #2f5679;
+  /* #2f5679 measured 2.50:1 against the page (#080f17) and only 1.53:1 against
+     the button's own gradient fill, so the control's visual boundary failed
+     WCAG 1.4.11 on BOTH adjacent sides and sat in the non-text baseline as a
+     to-do item. #5e96c8 is the same hue lifted until it clears 3:1 either way:
+     6.12:1 against the page, 3.74:1 against the top of the fill and 4.92:1
+     against the bottom. */
+  border: 1px solid #5e96c8;
   border-radius: 10px;
   background: linear-gradient(180deg, #173a58, #14253a);
   color: var(--ink);

@@ -44,7 +44,10 @@ test('the CNSA 2.0 line names ML-DSA, as the FAQ table does', async ({ page }) =
    *
    * The sibling labs lms-ledger and harvest-timeline already say this. */
   await page.goto('.');
-  const bullet = page.locator('li', { hasText: 'Real deployments' }).first();
+  // 7799fd3 split the old "Real deployments" bullet in three — the documented
+  // Cisco shipping example, the TCG registry entries, and the policy claim —
+  // and this check is about the policy half, so it reads that bullet.
+  const bullet = page.locator('li', { hasText: 'Signing policy' }).first();
   const text = (await bullet.innerText()).replace(/\s+/g, ' ');
 
   expect(text).toContain('ML-DSA');

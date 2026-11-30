@@ -18,12 +18,6 @@ export const NONTEXT_BASELINE: Record<
   { ratio: number; required: number; unverified: boolean }
 > = {
   "control-boundary|a.cl-btn": { ratio: 2.45, required: 3.0, unverified: false },
-  "control-boundary|button#btn-hss-keygen": { ratio: 2.14, required: 3.0, unverified: false },
-  "control-boundary|button#btn-hss-sign": { ratio: 2.06, required: 3.0, unverified: false },
-  "control-boundary|button#btn-lms-keygen": { ratio: 2.1, required: 3.0, unverified: false },
-  "control-boundary|button#btn-lms-sign": { ratio: 2.16, required: 3.0, unverified: false },
-  "control-boundary|button#btn-lms-sign-again": { ratio: 2.15, required: 3.0, unverified: false },
-  "control-boundary|button#btn-ots-demo": { ratio: 2.05, required: 3.0, unverified: false },
   "control-boundary|button.leaf.fresh": { ratio: 1.74, required: 3.0, unverified: false },
   "control-boundary|button.leaf.used": { ratio: 1.52, required: 3.0, unverified: false }
 };
