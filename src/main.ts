@@ -33,6 +33,8 @@ let lmsPublicKey: LMSPublicKey | null = null;
 let lmsStorageKey: string | null = null;
 let lastLmsSignature: Uint8Array | null = null;
 let lastLmsQ: number | null = null;
+let lmsEvidenceRevision = 0;
+let lmsKeyGenerating = false;
 
 let hssPrivateKey: HSSPrivateKey | null = null;
 let hssEvidenceRevision = 0;
@@ -55,12 +57,9 @@ function readStoredUsedIndexes(): Set<number> {
   if (!lmsStorageKey) {
     return new Set<number>();
   }
-  const raw = localStorage.getItem(usedKeyStorageName(lmsStorageKey));
-  if (!raw) {
-    return new Set<number>();
-  }
-
   try {
+    const raw = localStorage.getItem(usedKeyStorageName(lmsStorageKey));
+    if (!raw) return new Set<number>();
     const parsed = JSON.parse(raw) as number[];
     return new Set<number>(parsed.filter((n) => Number.isInteger(n) && n >= 0 && n < LEAF_COUNT));
   } catch {
@@ -73,15 +72,24 @@ function persistUsedIndexes(): void {
     return;
   }
   const used = [...lmsPrivateKey.usedIndexes].sort((a, b) => a - b);
-  localStorage.setItem(usedKeyStorageName(lmsStorageKey), JSON.stringify(used));
+  try {
+    localStorage.setItem(usedKeyStorageName(lmsStorageKey), JSON.stringify(used));
+  } catch (err) {
+    console.warn('The classroom index log could not be saved.', err);
+  }
 }
 
 function setButtonBusy(btn: HTMLButtonElement | null, busy: boolean, label?: string): void {
   if (!btn) return;
   btn.disabled = busy;
-  if (label) btn.textContent = busy ? label : btn.dataset.originalLabel ?? btn.textContent ?? '';
-  if (!btn.dataset.originalLabel && busy && label) btn.dataset.originalLabel = btn.textContent ?? '';
-  if (!busy) delete btn.dataset.originalLabel;
+  if (busy && label) {
+    btn.dataset.originalLabel ??= btn.textContent ?? '';
+    btn.textContent = label;
+  }
+  if (!busy && btn.dataset.originalLabel !== undefined) {
+    btn.textContent = btn.dataset.originalLabel;
+    delete btn.dataset.originalLabel;
+  }
 }
 
 function setupLayout(): void {
@@ -121,7 +129,7 @@ function setupLayout(): void {
       <div class="grid">
         <section class="panel" id="exhibit-1" aria-labelledby="h2-ex1">
           <h2 id="h2-ex1">Exhibit 1: Merkle Tree of OTS Keys</h2>
-          <p class="muted">Generate LMS_SHA256_M32_H10 (1024 signatures) and inspect each leaf state. <strong>Run this first</strong> — every later exhibit reuses this exact key.</p>
+          <p class="muted">Generate LMS_SHA256_M32_H10 (1024 signatures) and inspect each leaf state. Run this first for the LMS exhibits. Exhibit 6 generates a separate HSS keypair.</p>
           <div class="controls">
             <button id="btn-lms-keygen">Generate LMS Keypair</button>
             <span id="lms-progress" class="mono" role="status" aria-live="polite" aria-label="LMS keygen progress">Idle</span>
@@ -134,7 +142,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-2" aria-labelledby="h2-ex2">
           <h2 id="h2-ex2">Exhibit 2: Signing Consumes State</h2>
-          <p class="muted">State is enforced with localStorage used-index tracking and q monotonic updates.</p>
+          <p class="muted">The signer reserves the current leaf in memory before signing. The used-index log in localStorage is a classroom aid. Both buttons sign the message currently in the field.</p>
           <div class="controls stacked">
             <label for="lms-message">Message</label>
             <input id="lms-message" value="Firmware v2.3.1 release" aria-describedby="lms-sign-status" />
@@ -146,6 +154,7 @@ function setupLayout(): void {
             <input id="q-override" type="number" min="0" max="1023" value="0" aria-describedby="lms-sign-status" />
             <button id="btn-q-override" class="warn">Set q Unsafely</button>
           </div>
+          <p class="muted" id="randomizer-note">In ordinary signing, the signer generates its message randomizer C using Web Crypto. RFC 8554 requires C to be unpredictable. An approved random source inside the protected signer is part of the production boundary.</p>
           <div id="lms-sign-status" class="note" role="status" aria-live="polite"></div>
           <div id="lms-signature" class="mono sig" role="status" aria-live="polite" aria-label="LMS signature bytes"></div>
           <div class="danger">
@@ -258,7 +267,7 @@ function setupLayout(): void {
 </aside>
           <div class="decision mono">
             Need PQ signatures?
-            Yes -> Need unlimited signatures?
+            Yes -> Is durable per-key leaf counting unsuitable for your signing volume or architecture?
             Yes -> Evaluate stateless ML-DSA or SLH-DSA for your policy, performance and signature-size requirements
             No -> Can you manage state reliably?
             Yes -> Evaluate LMS/XMSS parameters and aggregate-use limits
@@ -271,6 +280,11 @@ function setupLayout(): void {
             <li>Registry entries: TCG assigns TPM_ALG_LMS and TPM_ALG_XMSS. A registry identifier alone does not establish that a particular TPM implements the algorithm.</li>
             <li>Signing policy: CNSA 2.0 approves LMS/XMSS (SP 800-208) for signing firmware and software, under &ldquo;Algorithms Allowed in Specific Applications&rdquo; — not as the only option: NSA&rsquo;s CNSA 2.0 FAQ (Ver. 2.2, October 2026) lists ML-DSA for &ldquo;digital signatures in any use case, including signing firmware and software&rdquo; and states that &ldquo;Validated ML-DSA is approved for all signing use cases&rdquo;; LMS and XMSS are what is available now, having &ldquo;been commercially available longer&rdquo;.</li>
           </ul>
+          <aside id="implementation-protection-note" aria-labelledby="implementation-protection-heading">
+            <h3 id="implementation-protection-heading">Protect signing and verification on exposed devices</h3>
+            <p>Physical faults can undermine both signing and secure-boot verification. On a fault-exposed signer, verify freshly generated signatures before release and keep durable, atomic leaf reservation. Harden the verifier’s chain calculations and result handling as well as its final decision. Browser checks exercise ordinary software behavior. Physical fault resistance requires evidence from the deployed device.</p>
+            <p><a href="https://opencryptology.org/2023/1572">Wagner et al., Faulting Winternitz One-Time Signatures</a>, sections 5–6.</p>
+          </aside>
           <p class="muted">Cross-labs: crypto-lab-sphincs-ledger, crypto-lab-dilithium-seal, crypto-lab-falcon-seal, crypto-lab-hybrid-sign.</p>
         </section>
       </div>
@@ -576,9 +590,25 @@ function updateAllLmsViews(): void {
   updatePrerequisiteGates();
 }
 
+function retireLmsEvidence(): void {
+  lmsEvidenceRevision += 1;
+  lastLmsSignature = null;
+  lastLmsQ = null;
+  const status = document.querySelector<HTMLElement>('#lms-sign-status');
+  if (status) {
+    status.textContent = '';
+    status.className = 'note';
+  }
+  const result = document.querySelector<HTMLElement>('#lms-signature');
+  if (result) result.textContent = '';
+  renderAuthPathDetails();
+}
+
 async function handleLmsKeygen(): Promise<void> {
   const btn = document.querySelector<HTMLButtonElement>('#btn-lms-keygen');
   const progress = document.querySelector<HTMLSpanElement>('#lms-progress');
+  lmsKeyGenerating = true;
+  retireLmsEvidence();
   setButtonBusy(btn, true, 'Generating...');
   if (progress) {
     progress.textContent = 'Generating 1024 leaves...';
@@ -591,6 +621,7 @@ async function handleLmsKeygen(): Promise<void> {
       }
     });
 
+    retireLmsEvidence();
     lmsPrivateKey = result.privateKey;
     lmsPublicKey = result.publicKey;
     lmsStorageKey = keyId(result.publicKey);
@@ -612,11 +643,12 @@ async function handleLmsKeygen(): Promise<void> {
     }
     console.error(err);
   } finally {
+    lmsKeyGenerating = false;
     setButtonBusy(btn, false);
   }
 }
 
-async function handleLmsSign(repeatOnly = false): Promise<void> {
+async function handleLmsSign(): Promise<void> {
   const status = document.querySelector<HTMLDivElement>('#lms-sign-status');
   const sigBox = document.querySelector<HTMLDivElement>('#lms-signature');
   const input = document.querySelector<HTMLInputElement>('#lms-message');
@@ -626,6 +658,12 @@ async function handleLmsSign(repeatOnly = false): Promise<void> {
     return;
   }
 
+  retireLmsEvidence();
+  if (lmsKeyGenerating) {
+    status.textContent = 'Wait for the new LMS keypair.';
+    return;
+  }
+  const revision = lmsEvidenceRevision;
   if (!lmsPrivateKey || !lmsPublicKey) {
     status.textContent = 'Generate LMS keypair first.';
     return;
@@ -637,7 +675,9 @@ async function handleLmsSign(repeatOnly = false): Promise<void> {
     return;
   }
 
-  const q = lmsPrivateKey.q;
+  const privateKey = lmsPrivateKey;
+  const publicKey = lmsPublicKey;
+  const q = privateKey.q;
   const localUsed = readStoredUsedIndexes();
   if (localUsed.has(q)) {
     status.textContent = `ERROR: Index ${q} is already marked used in localStorage. Refusing to sign.`;
@@ -649,25 +689,28 @@ async function handleLmsSign(repeatOnly = false): Promise<void> {
   setButtonBusy(btnAgain, true, 'Signing...');
   try {
     const msgBytes = textEncoder.encode(input.value);
-    const { signature, qUsed, remainingSignatures } = await lmsSign(msgBytes, lmsPrivateKey);
-    const ok = await lmsVerify(msgBytes, signature, lmsPublicKey);
+    const { signature, qUsed, remainingSignatures } = await lmsSign(msgBytes, privateKey);
+    const ok = await lmsVerify(msgBytes, signature, publicKey);
+    if (revision !== lmsEvidenceRevision) return;
+    if (!ok) {
+      status.textContent = 'Verification failed. This leaf is still consumed.';
+      status.className = 'note critical';
+      return;
+    }
     lastLmsSignature = signature;
     lastLmsQ = qUsed;
-
-    persistUsedIndexes();
-    updateAllLmsViews();
-
     sigBox.textContent = `${signature.length} bytes\n${bytesToHex(signature).slice(0, 220)}...`;
-    status.textContent = `Signed with q=${qUsed}. Verify=${ok ? 'valid' : 'invalid'}. Remaining=${remainingSignatures}.`;
+    status.textContent = `Signed with q=${qUsed}. Verify=valid. Remaining=${remainingSignatures}.`;
     status.className = 'note ok';
-
-    if (repeatOnly) {
-      status.textContent += ' (Signed same message with next leaf as expected.)';
-    }
   } catch (err) {
+    if (revision !== lmsEvidenceRevision) return;
     status.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
     status.className = 'note critical';
   } finally {
+    if (lmsPrivateKey === privateKey) {
+      persistUsedIndexes();
+      updateAllLmsViews();
+    }
     setButtonBusy(btnSign, false);
     setButtonBusy(btnAgain, false);
   }
@@ -1017,11 +1060,12 @@ function bindEvents(): void {
     void handleLmsKeygen();
   });
   btnLmsSign?.addEventListener('click', () => {
-    void handleLmsSign(false);
+    void handleLmsSign();
   });
   btnLmsSignAgain?.addEventListener('click', () => {
-    void handleLmsSign(true);
+    void handleLmsSign();
   });
+  document.querySelector('#lms-message')?.addEventListener('input', retireLmsEvidence);
   btnUnsafeQ?.addEventListener('click', handleUnsafeQOverride);
   btnExport?.addEventListener('click', handleExportDanger);
   leafGrid?.addEventListener('click', handleLeafClick);

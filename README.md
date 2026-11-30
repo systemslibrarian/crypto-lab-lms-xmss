@@ -48,6 +48,15 @@ Walk the seven exhibits: generate LM-OTS and LMS keys, see the one-way Winternit
 - Key exhaustion is real: `H=10` means exactly 1024 signatures for one LMS tree.
 - HSS delays exhaustion, it does not remove it: eventually root-tree slots run out too.
 - Browser storage is not an HSM: this demo persists used indexes in localStorage for teaching, not for high-assurance key custody.
+- **Physical faults are a separate implementation risk.** For exposed hardware,
+  verify freshly generated signatures before release and retain durable, atomic
+  leaf reservation. Secure-boot verifiers need protection inside the chain
+  calculations and result handling as well as at the final decision. See
+  [Wagner et al., §§5–6](https://opencryptology.org/2023/1572). The browser has
+  no evidence of resistance to physical faults.
+- **LM-OTS randomizer C.** RFC 8554 §§4.5 and 7.1 require unpredictable
+  generation. The browser uses Web Crypto during ordinary signing. In
+  production the approved random source belongs inside the protected signer.
 - Key generation cost is non-trivial in pure TypeScript/Web Crypto for large trees.
 
 ## Real-World Usage

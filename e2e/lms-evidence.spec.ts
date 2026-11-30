@@ -1,0 +1,42 @@
+import AxeBuilder from '@axe-core/playwright';
+import { expect, test } from '@playwright/test';
+
+test('LMS signing and its authentication path follow the current message', async ({ page }) => {
+  test.setTimeout(250_000);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('.');
+  const message = page.locator('#lms-message');
+  const status = page.locator('#lms-sign-status');
+  const path = page.locator('#auth-steps');
+  await page.locator('#btn-lms-keygen').click();
+  await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
+  await message.fill('Library notice A');
+  await page.getByRole('button', { name: 'Sign Message', exact: true }).click();
+  await expect(status).toContainText('Signed with q=0. Verify=valid.');
+  await expect(path).toContainText('Start: leaf q=0');
+  await message.fill('Library notice B');
+  await expect(status).toBeEmpty();
+  await expect(page.locator('#lms-signature')).toBeEmpty();
+  await expect(path).toContainText('Sign a message in Exhibit 2');
+  await page.getByRole('button', { name: 'Sign Again', exact: true }).click();
+  await expect(status).toContainText('Signed with q=1. Verify=valid.');
+  await expect(status).not.toContainText('same message');
+  await expect(path).toContainText('Start: leaf q=1');
+  await page.locator('#btn-lms-keygen').click();
+  await expect(status).toBeEmpty();
+  await expect(path).toContainText('Sign a message in Exhibit 2');
+});
+
+test('deployment guidance bounds the browser evidence', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('.');
+  const guidance = page.locator('#implementation-protection-note');
+  await expect(guidance).toContainText('verify freshly generated signatures before release');
+  await expect(guidance).toContainText('durable, atomic leaf reservation');
+  await expect(guidance).toContainText('Physical fault resistance requires evidence from the deployed device');
+  const randomizer = page.locator('#randomizer-note');
+  await expect(randomizer).toContainText('RFC 8554 requires C to be unpredictable');
+  const scan = await new AxeBuilder({ page }).include('#implementation-protection-note').include('#randomizer-note')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+});
