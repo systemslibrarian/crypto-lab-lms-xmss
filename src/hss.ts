@@ -102,6 +102,12 @@ export async function hssKeygen(
   };
 }
 
+export function hssSignaturesRemaining(privateKey: HSSPrivateKey): number {
+  const remainingRootLeaves = signaturesRemaining(privateKey.rootLMSKey);
+  const messagesPerChild = privateKey.activeLeafLMSKey.maxQ;
+  return remainingRootLeaves * messagesPerChild + signaturesRemaining(privateKey.activeLeafLMSKey);
+}
+
 async function rotateLeafIfNeeded(privateKey: HSSPrivateKey): Promise<void> {
   if (signaturesRemaining(privateKey.activeLeafLMSKey) > 0) {
     return;

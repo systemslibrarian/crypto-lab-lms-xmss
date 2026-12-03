@@ -1,5 +1,5 @@
 import { hexToBytes, textEncoder } from '../bytes';
-import { hssKeygen, hssSign, hssVerify } from '../hss';
+import { hssKeygen, hssSign, hssSignaturesRemaining, hssVerify } from '../hss';
 import {
   TC1_MESSAGE_HEX,
   TC1_PUBLIC_KEY_HEX,
@@ -108,6 +108,13 @@ async function run(): Promise<void> {
   // A height-5 child has 32 leaves. Queue 40 honest requests across rollover
   // and verify each message against its own signature and the original HSS key.
   const small = await hssKeygen(undefined, { rootH: 5, leafH: 5 });
+  const initialCapacity = hssSignaturesRemaining(small.privateKey);
+  const reservedRootLeaf = {
+    ...small.privateKey,
+    rootLMSKey: { ...small.privateKey.rootLMSKey, q: 2 },
+  };
+  assert(initialCapacity === 1024, 'H5 × H5 starts with 1024 message slots');
+  assert(hssSignaturesRemaining(reservedRootLeaf) === 992, 'An unavailable root leaf removes a child’s capacity');
   const messages = Array.from({ length: 40 }, (_, i) => textEncoder.encode(`small-hss-${i}`));
   const signatures = await Promise.all(messages.map((msg) => hssSign(msg, small.privateKey)));
   for (const [i, signature] of signatures.entries()) {
@@ -116,6 +123,7 @@ async function run(): Promise<void> {
   assert(small.privateKey.levelUsed === 1, 'Exactly one child rollover is needed');
   assert(small.privateKey.rootLMSKey.q === 2, 'Root must certify one child per tree');
   assert(small.privateKey.activeLeafLMSKey.q === 8, 'The second child must consume eight leaves');
+  assert(hssSignaturesRemaining(small.privateKey) === 984, 'Rollover must preserve the exact remaining message capacity');
   logPass('40 concurrent HSS signatures verify across exactly one rollover');
 
   const tampered = new Uint8Array(sig);

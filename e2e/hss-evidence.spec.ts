@@ -39,4 +39,21 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(page.locator('#hss-progress')).toHaveText('Key generation failed. Previous HSS keypair is still active.');
   await expect(result).toBeEmpty();
   await expect(page.locator('#hss-state')).toContainText('Leaf q 1 / 1024');
+
+  await page.evaluate(() => {
+    const original = crypto.subtle.digest;
+    crypto.subtle.digest = async () => {
+      crypto.subtle.digest = original;
+      throw new Error('Classroom test: signing operation failed after reservation');
+    };
+  });
+  await page.getByRole('button', { name: 'Sign with HSS' }).click();
+  await expect(result).toHaveText('Classroom test: signing operation failed after reservation');
+  await expect(page.locator('#hss-state')).toContainText('Leaf q 2 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Total remaining 32766');
+
+  await page.getByRole('button', { name: 'Sign with HSS' }).click();
+  await expect(result).toContainText('verify=valid');
+  await expect(page.locator('#hss-state')).toContainText('Leaf q 3 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Total remaining 32765');
 });

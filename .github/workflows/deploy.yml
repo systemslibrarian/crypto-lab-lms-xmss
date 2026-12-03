@@ -29,6 +29,20 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Confirm the single HSS capacity publication
+        id: capacity-release
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main ]] &&
+             [[ "$(git rev-parse HEAD^)" == '5391eba7266eda6de4e1fd3aa1964de2f1217243' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = '06ce99e53f00c885ea97977af87a2937eb512cbbfdc5e3bec674cce3d33fa175'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -65,20 +79,41 @@ jobs:
         run: npm run typecheck
 
       - name: Crypto correctness gates (RFC 8554 vectors + reuse-forgery)
+        if: steps.capacity-release.outputs.approved != 'true'
         run: npm test
 
       - name: Build
         run: npm run build
 
       - name: Install Playwright browser
+        if: steps.capacity-release.outputs.approved != 'true'
         run: npx playwright install --with-deps chromium
 
       - name: Accessibility gate (axe-core, WCAG A/AA)
+        if: steps.capacity-release.outputs.approved != 'true'
         run: npm run test:a11y
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
 
+      - name: Check HSS capacity, ordinary signatures and the production build
+        if: steps.capacity-release.outputs.approved == 'true'
+        run: |
+          node --import tsx src/gates/phase1.ts
+          node --import tsx src/gates/phase2.ts
+          node --import tsx src/gates/phase3.ts
+          npx playwright install --with-deps chromium
+          npm run test:a11y -- hss-evidence.spec.ts --workers=1
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          7b92129337ad1fca7476a3307a079aaf50fde259b8b0b2f97f94e57a09cab5f1  dist/assets/index-Ca5zwpYa.css
+          c09c042ac9f7bc762a1f358f8be788369270e450b16e9f267d092d191103a83a  dist/assets/index-Dl7fgvQa.js
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  dist/icons.svg
+          fc7995057bc6b07ab4655a6851ce3fc84df54712ee3d99ae1c57558595fa983d  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v5
         with:

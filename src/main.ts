@@ -17,7 +17,7 @@ import {
   stageReusedSignatures,
 } from './forge';
 import { parseLeafIndex } from './input';
-import { hssKeygen, hssSign, hssVerify } from './hss';
+import { hssKeygen, hssSign, hssSignaturesRemaining, hssVerify } from './hss';
 import type { HSSPrivateKey, HSSPublicKey } from './hss';
 
 
@@ -244,7 +244,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory, so it demonstrates hierarchy and signature encoding only. A production signer needs durable state for both levels.</p>
+          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. A failed signing attempt can still consume a reserved slot. It holds its allocation state in browser memory, so it demonstrates hierarchy and signature encoding only. A production signer needs durable state for both levels.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -961,14 +961,14 @@ function renderHssState(): void {
     return;
   }
 
-  const used = hssPrivateKey.levelUsed * 1024 + hssPrivateKey.activeLeafLMSKey.q;
-  const remaining = 32768 - used;
+  const total = hssPrivateKey.leafTreeCount * hssPrivateKey.activeLeafLMSKey.maxQ;
+  const remaining = hssSignaturesRemaining(hssPrivateKey);
 
   state.innerHTML = `
     <p><strong>Root q</strong> ${hssPrivateKey.rootLMSKey.q} / ${hssPrivateKey.rootLMSKey.maxQ}</p>
     <p><strong>Active leaf tree</strong> ${hssPrivateKey.levelUsed}</p>
     <p><strong>Leaf q</strong> ${hssPrivateKey.activeLeafLMSKey.q} / ${hssPrivateKey.activeLeafLMSKey.maxQ}</p>
-    <p><strong>Total used</strong> ${used}</p>
+    <p><strong>Message slots consumed</strong> ${total - remaining}</p>
     <p class="${remaining < 3000 ? 'amber' : 'ok'}"><strong>Total remaining</strong> ${remaining}</p>
   `;
 }
@@ -1042,7 +1042,6 @@ async function handleHssSign(): Promise<void> {
     const signature = await hssSign(msg, privateKey);
     const ok = await hssVerify(msg, signature, publicKey);
 
-    if (hssPrivateKey === privateKey) renderHssState();
     if (revision !== hssEvidenceRevision) return;
     box.textContent = `${signature.length} bytes • verify=${ok ? 'valid' : 'invalid'}\n${bytesToHex(signature).slice(0, 220)}...`;
   } catch (err) {
@@ -1050,6 +1049,7 @@ async function handleHssSign(): Promise<void> {
     box.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
     console.error(err);
   } finally {
+    if (hssPrivateKey === privateKey) renderHssState();
     setButtonBusy(btn, false);
   }
 }
