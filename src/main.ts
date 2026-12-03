@@ -39,6 +39,7 @@ let lmsKeyGenerating = false;
 let hssPrivateKey: HSSPrivateKey | null = null;
 let hssEvidenceRevision = 0;
 let hssPublicKey: HSSPublicKey | null = null;
+let hssKeyGenerating = false;
 
 function shortHex(data: Uint8Array, chars = 16): string {
   const hex = bytesToHex(data);
@@ -101,7 +102,7 @@ function setupLayout(): void {
         <div class="cl-hero-main">
           <h1 class="cl-hero-title">LMS + HSS Vault</h1>
           <p class="cl-hero-sub">Stateful Hash-Based Signatures · RFC 8554</p>
-          <p class="cl-hero-desc">Generate an LMS Merkle key, sign firmware, then reuse one LM-OTS index and watch a real forgery succeed against the genuine public key.</p>
+          <p class="cl-hero-desc">Generate an LMS Merkle key, sign a classroom message, then examine why a signer must use each LM-OTS index only once.</p>
         </div>
         <aside class="cl-hero-why" aria-label="Why it matters">
           <span class="cl-hero-why-label">WHY IT MATTERS</span>
@@ -116,7 +117,7 @@ function setupLayout(): void {
           <strong>This demo shows what breaks when you use one twice.</strong>
         </p>
         <p>The executable schemes here are LMS and HSS. XMSS appears for comparison. This browser illustrates RFC 8554 and does not provide the protected signing hardware or persistent state required by the NIST profile.</p>
-        <p class="framing-order">Read top to bottom: build the tree (1), spend a key (2), see the one-way chain each key is made of (3), then watch a single reused index get weaponized into a live forgery (4).</p>
+        <p class="framing-order">Read top to bottom: build the tree (1), spend a key (2), see the one-way chain each key is made of (3), then examine a configured reuse trial (5).</p>
         <dl class="glossary" aria-label="Notation used in this demo">
           <div><dt>I</dt><dd>this tree's random 16-byte ID (public)</dd></div>
           <div><dt>q</dt><dd>which one-time key (leaf) a signature burns — the leaf index</dd></div>
@@ -142,7 +143,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-2" aria-labelledby="h2-ex2">
           <h2 id="h2-ex2">Exhibit 2: Signing Consumes State</h2>
-          <p class="muted">The signer reserves the current leaf in memory before signing. The used-index log in localStorage is a classroom aid. Both buttons sign the message currently in the field.</p>
+          <p class="muted">The signer reserves the current leaf in memory before signing. The used-index log in localStorage is a classroom aid. For signing modules covered by <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37">NIST SP 800-208</a>, the new index must be stored in nonvolatile memory before the module exports a signature or accepts another signing request. Both buttons sign the message currently in the field.</p>
           <div class="controls stacked">
             <label for="lms-message">Message</label>
             <input id="lms-message" value="Firmware v2.3.1 release" aria-describedby="lms-sign-status" />
@@ -150,7 +151,7 @@ function setupLayout(): void {
               <button id="btn-lms-sign">Sign Message</button>
               <button id="btn-lms-sign-again">Sign Again</button>
             </div>
-            <label for="q-override">Unsafe manual q (leaf index) override (demo corruption)</label>
+            <label for="q-override">Unsafe manual q (leaf index) override (intentionally outside NIST SP 800-208)</label>
             <input id="q-override" type="number" min="0" max="1023" value="0" aria-describedby="lms-sign-status" />
             <button id="btn-q-override" class="warn">Set q Unsafely</button>
           </div>
@@ -200,11 +201,9 @@ function setupLayout(): void {
         <section class="panel span-2" id="exhibit-forgery" aria-labelledby="h2-forge">
           <h2 id="h2-forge">Exhibit 5: Index Reuse &rarr; Live Forgery</h2>
           <p class="muted">
-            The headline claim, proven. When a signer reuses one OTS index (the same <strong>q</strong>),
-            an attacker who sees <em>only the signatures</em> can forge a brand-new message that the
-            genuine public key accepts &mdash; no private key required. This weaponizes exactly the
-            one-way chain from Exhibit 3: each reuse can only <em>lower</em> a position's known depth,
-            and lower depths reach more messages.
+            This classroom trial uses multiple signatures from the same LM-OTS index (<strong>q</strong>).
+            Its result applies to the selected sample count and the trial&rsquo;s search budget.
+            A trial that finds no forgery gives no assurance that reuse is safe.
           </p>
           <p id="forge-prereq" class="note amber" role="status">Prerequisite: run Exhibit 1 first to generate the key this attack targets.</p>
           <div class="controls stacked">
@@ -219,7 +218,7 @@ function setupLayout(): void {
             />
             <span id="forge-reuse-val" class="mono">16 leaked signatures</span>
             <label for="forge-target">Attacker's forged message (one the signer never approved)</label>
-            <input id="forge-target" value="install rootkit.bin &amp;&amp; exfiltrate keys" />
+            <input id="forge-target" value="Approve a different classroom notice" />
             <button id="btn-forge" class="danger-btn">Mount the attack</button>
             <span id="forge-progress" class="mono" role="status" aria-live="polite">Idle</span>
           </div>
@@ -245,7 +244,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory. A deployed signer must durably reserve each index before releasing a signature.</p>
+          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory, so it demonstrates hierarchy and signature encoding only. A production signer needs durable state for both levels.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -916,7 +915,7 @@ async function handleForge(): Promise<void> {
     });
 
     if (!result) {
-      verdict.textContent = 'Forgery budget exhausted — increase the reuse count and try again.';
+      verdict.textContent = 'No forgery found within this trial’s search budget. Reuse is still unsafe.';
       verdict.className = 'verdict warnish';
       if (progress) progress.textContent = 'No forgery found';
       return;
@@ -929,7 +928,7 @@ async function handleForge(): Promise<void> {
     const accepted = await lmsVerify(targetMessage, result.signature, lmsPublicKey);
     if (accepted) {
       verdict.innerHTML =
-        '&#10003; FORGED SIGNATURE ACCEPTED by the genuine LMS public key. One reused index destroyed the scheme.';
+        '&#10003; FORGED SIGNATURE ACCEPTED by the classroom LMS public key in this configured trial.';
       verdict.className = 'verdict bad';
       appendForgeStep('The real public key verified an attacker-chosen message. Trust is gone.', 'alarm');
     } else {
@@ -951,6 +950,10 @@ async function handleForge(): Promise<void> {
 function renderHssState(): void {
   const state = document.querySelector<HTMLDivElement>('#hss-state');
   if (!state) {
+    return;
+  }
+  if (hssKeyGenerating) {
+    state.textContent = 'Generating HSS keypair. Counters will appear when it is ready.';
     return;
   }
   if (!hssPrivateKey) {
@@ -979,7 +982,9 @@ function retireHssEvidence(): void {
 async function handleHssKeygen(): Promise<void> {
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-keygen');
   const progress = document.querySelector<HTMLSpanElement>('#hss-progress');
+  hssKeyGenerating = true;
   retireHssEvidence();
+  renderHssState();
   setButtonBusy(btn, true, 'Generating...');
   if (progress) {
     progress.textContent = 'Generating HSS trees...';
@@ -992,20 +997,23 @@ async function handleHssKeygen(): Promise<void> {
       }
     });
 
-    retireHssEvidence();
     hssPrivateKey = result.privateKey;
     hssPublicKey = result.publicKey;
-    renderHssState();
     if (progress) {
       progress.textContent = 'Ready';
     }
   } catch (err) {
     if (progress) {
-      progress.textContent = 'Error - see console';
+      progress.textContent = hssPrivateKey
+        ? 'Key generation failed. Previous HSS keypair is still active.'
+        : 'Key generation failed. No HSS keypair is available.';
     }
     console.error(err);
   } finally {
+    hssKeyGenerating = false;
+    retireHssEvidence();
     setButtonBusy(btn, false);
+    renderHssState();
   }
 }
 
@@ -1013,6 +1021,10 @@ async function handleHssSign(): Promise<void> {
   const input = document.querySelector<HTMLInputElement>('#hss-message');
   const box = document.querySelector<HTMLDivElement>('#hss-sig');
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-sign');
+  if (hssKeyGenerating) {
+    if (box) box.textContent = 'Wait for the new HSS keypair.';
+    return;
+  }
   if (!input || !box || !hssPrivateKey || !hssPublicKey) {
     if (box) {
       box.textContent = 'Generate HSS keypair first.';

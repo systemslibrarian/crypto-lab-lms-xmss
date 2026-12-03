@@ -20,4 +20,23 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
   expect(scan.violations).toEqual([]);
+
+  await page.evaluate(() => {
+    const original = crypto.subtle.digest;
+    crypto.subtle.digest = async () => {
+      crypto.subtle.digest = original;
+      await new Promise<void>((resolve) => {
+        window.addEventListener('fail-replacement-keygen', () => resolve(), { once: true });
+      });
+      throw new Error('Classroom test: replacement generation failed');
+    };
+  });
+  await page.getByRole('button', { name: 'Generate HSS Keypair' }).click();
+  await expect(page.locator('#hss-state')).toContainText('Counters will appear when it is ready');
+  await page.getByRole('button', { name: 'Sign with HSS' }).click();
+  await expect(result).toHaveText('Wait for the new HSS keypair.');
+  await page.evaluate(() => window.dispatchEvent(new Event('fail-replacement-keygen')));
+  await expect(page.locator('#hss-progress')).toHaveText('Key generation failed. Previous HSS keypair is still active.');
+  await expect(result).toBeEmpty();
+  await expect(page.locator('#hss-state')).toContainText('Leaf q 1 / 1024');
 });

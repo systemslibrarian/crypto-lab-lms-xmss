@@ -2,7 +2,7 @@
 
 ## What It Is
 
-Browser-based educational demo of Leighton-Micali Signatures (LMS) and the Hierarchical Signature System (HSS), using the RFC 8554 algorithms and SHA-256. XMSS is included for comparison only. The browser signer keeps its counter in memory. NIST SP 800-208 requires protected signing hardware and persistent state.
+Browser-based educational demo of Leighton-Micali Signatures (LMS) and the Hierarchical Signature System (HSS), using the RFC 8554 algorithms and SHA-256. XMSS is included for comparison only. The browser signer keeps its counter in memory and does not claim NIST SP 800-208 signing-module conformance.
 
 This project demonstrates stateful hash-based signatures in the browser:
 
@@ -12,7 +12,7 @@ This project demonstrates stateful hash-based signatures in the browser:
 
 All hashing uses Web Crypto `subtle.digest('SHA-256', ...)`.
 
-The UI is built as seven exhibits focused on the key operational fact most demos skip: LMS is stateful, and index reuse is catastrophic. Exhibit 5 doesn't just assert this — it mounts a **live, working forgery**: reuse one one-time-signature index a handful of times and an attacker, using only the leaked signatures, forges a brand-new message that the genuine public key accepts.
+The seven exhibits explain why stateful LMS signing requires a fresh index for each signature. Exhibit 5 reports the outcome of a configured classroom trial with multiple signatures from one index. The outcome is specific to its sample count and search budget. A trial with no accepted result gives no assurance that reuse is safe.
 
 The exhibits build the picture bottom-up so the forgery lands as understanding, not spectacle:
 
@@ -20,7 +20,7 @@ The exhibits build the picture bottom-up so the forgery lands as understanding, 
 2. **Signing Consumes State** — sign a message and watch the in-memory signer reserve a leaf before signing. The browser records used indexes for the lesson. A production signer needs durable, atomic allocation state.
 3. **Inside One OTS — the Winternitz Chain** — draw the one-way hash chains a leaf is made of; sign message A, then see that a different message B needs a *shallower* depth an attacker can't reach from one signature. This is the prerequisite the forgery weaponizes.
 4. **Authentication Path Walk** — a real slice of the same Merkle tree, climbing sibling-by-sibling from the signed leaf up to the root `T[1]`.
-5. **Index Reuse → Live Forgery** — dial how many times the signer reused one index and watch the attacker's per-position reachable depth drop until a chosen malicious message is forgeable and the genuine public key accepts it.
+5. **Index Reuse → Live Forgery** — observe a classroom trial with a chosen number of signatures from one reused index and interpret the verifier verdict within its search budget.
 6. **HSS Hierarchy** — a two-level tree signing 32,768 messages total.
 7. **When Stateful Signatures Win** — where LMS/XMSS is the right tool and where it is not.
 
@@ -40,14 +40,14 @@ Use this demo when you need to:
 
 **[systemslibrarian.github.io/crypto-lab-lms-xmss](https://systemslibrarian.github.io/crypto-lab-lms-xmss/)**
 
-Walk the seven exhibits: generate LM-OTS and LMS keys, see the one-way Winternitz chains inside a single leaf, step through Merkle-authentication-path verification, build the two-level HSS hierarchy, and — in Exhibit 5 — deliberately reuse an index to watch a working forgery be constructed from the leaked signatures and accepted by the genuine public key.
+Walk the seven exhibits: generate LM-OTS and LMS keys, see the one-way Winternitz chains inside a single leaf, step through Merkle-authentication-path verification, build the two-level HSS hierarchy, and examine a configured index-reuse observation in Exhibit 5.
 
 ## What Can Go Wrong
 
 - State reuse destroys security: signing two different messages with the same LMS/LM-OTS index can leak enough structure to enable forgery.
 - Key exhaustion is real: `H=10` means exactly 1024 signatures for one LMS tree.
 - HSS delays exhaustion, it does not remove it: eventually root-tree slots run out too.
-- Browser storage is not an HSM: this demo persists used indexes in localStorage for teaching, not for high-assurance key custody.
+- LMS reserves the selected leaf in memory before signing and records used indexes in localStorage after the signing attempt. HSS holds its selection and allocation state in browser memory. Neither implements durable signing state. The unsafe manual override deliberately violates the single-use rule. [NIST SP 800-208 §8.1](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37) requires conforming signing modules to store the incremented index in nonvolatile storage before exporting a signature or accepting another signing request. Keep a reserved leaf unavailable if the signing request subsequently fails.
 - **Physical faults are a separate implementation risk.** For exposed hardware,
   verify freshly generated signatures before release and retain durable, atomic
   leaf reservation. Secure-boot verifiers need protection inside the chain
