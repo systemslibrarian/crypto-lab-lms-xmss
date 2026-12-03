@@ -169,11 +169,13 @@ function setupLayout(): void {
         <section class="panel span-2" id="exhibit-ots" aria-labelledby="h2-ots">
           <h2 id="h2-ots">Exhibit 3: Inside One OTS &mdash; the Winternitz Chain</h2>
           <p class="muted">
-            Every leaf is 34 one-way hash <strong>chains</strong>. To sign, the signer walks each chain
-            <em>down to a depth</em> chosen by the message; the revealed value is the signature.
-            Because you can only hash <em>forward</em> (never reverse), a verifier can finish the walk
-            to the top &mdash; but no attacker can climb back up. <strong>This is the whole basis of the
-            forgery below.</strong> Run Exhibit 1 first so the chains use the real key.
+            Each LM-OTS leaf uses 34 one-way hash chains in this parameter set. The randomized
+            digest supplies 32 depths and its checksum supplies two more. The signature carries
+            one value per chain, the randomizer C and the LM-OTS type code. Hashing forward can
+            extend a chain from a revealed value. If every digest depth stays the same or increases
+            and at least one increases, the checksum decreases. At least one checksum chain then
+            needs a shallower depth. This panel computes depths for two example inputs without making signatures
+            or consuming a signing index. See <a href="https://www.rfc-editor.org/rfc/rfc8554.html#section-4.5">RFC 8554 §4.5</a>.
           </p>
           <div class="ots-legend mono" aria-hidden="true">
             <span class="ots-swatch known"></span> revealed to attacker
@@ -184,8 +186,8 @@ function setupLayout(): void {
             <label for="ots-msg-a">Message A (the signer signs this)</label>
             <input id="ots-msg-a" value="firmware v2.3.1" aria-describedby="ots-note" />
             <label for="ots-msg-b">Message B (a different message, same leaf)</label>
-            <input id="ots-msg-b" value="install rootkit.bin" aria-describedby="ots-note" />
-            <button id="btn-ots-demo">Sign A, then try to reach B</button>
+            <input id="ots-msg-b" value="firmware v2.3.2" aria-describedby="ots-note" />
+            <button id="btn-ots-demo">Compare chain depths</button>
           </div>
           <div id="ots-note" class="note" role="status" aria-live="polite">Generate the LMS key in Exhibit 1, then run this to see real chain depths for these messages.</div>
           <div id="ots-chains" class="ots-chains" role="group" aria-label="Winternitz chains for the first positions"></div>
@@ -397,7 +399,19 @@ function chainRowHtml(
   return `<div class="chain-row"><span class="chain-pos mono">${posLabel}</span><span class="chain-track">${cells.join('')}</span>${tail}</div>`;
 }
 
-const OTS_DEMO_INDEX = 0; // a fresh, unused leaf — this demo only reads chain depths, never signs state
+const OTS_DEMO_INDEX = 0; // Only used as input to the depth calculation.
+let otsComparisonRevision = 0;
+
+function retireOtsComparison(): void {
+  otsComparisonRevision += 1;
+  const note = document.querySelector<HTMLElement>('#ots-note');
+  const chains = document.querySelector<HTMLElement>('#ots-chains');
+  if (note) {
+    note.textContent = 'Compare the current messages to see their chain depths.';
+    note.className = 'note';
+  }
+  chains?.replaceChildren();
+}
 
 async function handleOtsDemo(): Promise<void> {
   const note = document.querySelector<HTMLDivElement>('#ots-note');
@@ -405,7 +419,7 @@ async function handleOtsDemo(): Promise<void> {
   const inputA = document.querySelector<HTMLInputElement>('#ots-msg-a');
   const inputB = document.querySelector<HTMLInputElement>('#ots-msg-b');
   const btn = document.querySelector<HTMLButtonElement>('#btn-ots-demo');
-  if (!note || !chains || !inputA || !inputB) return;
+  if (!note || !chains || !inputA || !inputB || lmsKeyGenerating) return;
 
   if (!lmsPrivateKey) {
     note.textContent = 'Generate the LMS keypair in Exhibit 1 first — this reads the real key.';
@@ -413,15 +427,20 @@ async function handleOtsDemo(): Promise<void> {
     return;
   }
 
-  setButtonBusy(btn, true, 'Signing...');
+  retireOtsComparison();
+  const revision = otsComparisonRevision;
+  const messageA = textEncoder.encode(inputA.value);
+  const messageB = textEncoder.encode(inputB.value);
+  setButtonBusy(btn, true, 'Comparing...');
   try {
     const I = lmsPrivateKey.I;
     const q = OTS_DEMO_INDEX;
     // Real LM-OTS: fresh randomizer C per message, real depths from the shared coefficient function.
     const Ca = randomBytes(LMOTS_PARAMS.n);
     const Cb = randomBytes(LMOTS_PARAMS.n);
-    const depthsA = await lmotsCoefficients(I, q, Ca, textEncoder.encode(inputA.value));
-    const depthsB = await lmotsCoefficients(I, q, Cb, textEncoder.encode(inputB.value));
+    const depthsA = await lmotsCoefficients(I, q, Ca, messageA);
+    const depthsB = await lmotsCoefficients(I, q, Cb, messageB);
+    if (revision !== otsComparisonRevision) return;
 
     const shown = 8; // draw the first 8 of 34 positions; the rest behave identically
     const rows: string[] = [];
@@ -432,13 +451,17 @@ async function handleOtsDemo(): Promise<void> {
     for (let i = 0; i < shown; i += 1) {
       rows.push(chainRowHtml(`pos ${i}`, depthsA[i], depthsB[i]));
     }
+    for (const i of [LMOTS_PARAMS.p - 2, LMOTS_PARAMS.p - 1]) {
+      rows.push(chainRowHtml(`checksum ${i - (LMOTS_PARAMS.p - 2) + 1}`, depthsA[i], depthsB[i]));
+    }
     chains.innerHTML =
-      `<p class="chain-caption mono">Signing A revealed each position at its own depth (green marker). Message B needs its own depths (blue marker): where B sits DEEPER, the attacker chains forward; where B is SHALLOWER, it is locked.</p>` +
+      `<p class="chain-caption mono">Green marks the depth for A. Blue marks the depth for B. A shallower blue marker means hashing forward from the green marker cannot reach that depth.</p>` +
       rows.join('') +
-      `<p class="chain-caption mono">Showing positions 0&ndash;${shown - 1} of ${LMOTS_PARAMS.p}.</p>`;
-    note.innerHTML = `From <strong>one</strong> signature on A, message B is out of reach at <strong>${blocked} of ${LMOTS_PARAMS.p}</strong> positions (it needs a shallower depth there). A forger must reach <em>all</em> ${LMOTS_PARAMS.p}, so one signature is safe. Exhibit 5 shows how reuse erases that safety.`;
+      `<p class="chain-caption mono">Showing digest positions 0&ndash;${shown - 1} and both checksum positions.</p>`;
+    note.textContent = `For these randomized inputs, B requires a shallower depth at ${blocked} of ${LMOTS_PARAMS.p} positions. This comparison illustrates the checksum’s role in the chain-forward model. It checks depths only and gives no assurance about implementation faults.`;
     note.className = 'note';
   } catch (err) {
+    if (revision !== otsComparisonRevision) return;
     note.textContent = err instanceof Error ? err.message : 'Chain demo failed.';
     note.className = 'note critical';
   } finally {
@@ -608,6 +631,7 @@ async function handleLmsKeygen(): Promise<void> {
   const progress = document.querySelector<HTMLSpanElement>('#lms-progress');
   lmsKeyGenerating = true;
   retireLmsEvidence();
+  retireOtsComparison();
   setButtonBusy(btn, true, 'Generating...');
   if (progress) {
     progress.textContent = 'Generating 1024 leaves...';
@@ -1087,6 +1111,8 @@ function bindEvents(): void {
   btnOtsDemo?.addEventListener('click', () => {
     void handleOtsDemo();
   });
+  document.querySelector('#ots-msg-a')?.addEventListener('input', retireOtsComparison);
+  document.querySelector('#ots-msg-b')?.addEventListener('input', retireOtsComparison);
   forgeReuse?.addEventListener('input', () => {
     if (forgeReuseVal) forgeReuseVal.textContent = `${forgeReuse.value} leaked signatures`;
   });
