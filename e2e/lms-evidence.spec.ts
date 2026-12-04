@@ -10,6 +10,8 @@ test('LMS signing and its authentication path follow the current message', async
   const path = page.locator('#auth-steps');
   await page.locator('#btn-lms-keygen').click();
   await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
+  await expect(page.locator('#lms-pk')).toContainText('Merkle root in the public key');
+  await expect(page.locator('#lms-pk')).toContainText('Public key typecodes LMS 6 · LM-OTS 4');
   const leaves = page.getByRole('group', { name: 'LMS leaf key grid' });
   const cursor = leaves.locator('button[tabindex="0"]');
   await expect(cursor).toHaveCount(1);

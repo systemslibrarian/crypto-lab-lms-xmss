@@ -121,7 +121,7 @@ function setupLayout(): void {
         <dl class="glossary" aria-label="Notation used in this demo">
           <div><dt>I</dt><dd>this tree's random 16-byte ID (public)</dd></div>
           <div><dt>q</dt><dd>which one-time key (leaf) a signature burns — the leaf index</dd></div>
-          <div><dt>T[1]</dt><dd>the Merkle root = the public key everyone verifies against</dd></div>
+          <div><dt>T[1]</dt><dd>the Merkle root stored in the LMS public key alongside the LMS and LM-OTS typecodes and the tree identifier I</dd></div>
           <div><dt>LM-OTS</dt><dd>the one-time signature at each leaf (Winternitz hash chains)</dd></div>
           <div><dt>depth</dt><dd>how far down a hash chain a signer reveals for one position</dd></div>
         </dl>
@@ -316,7 +316,8 @@ function renderLmsPublic(): void {
 
   target.innerHTML = `
     <p><strong>I</strong> <span class="gloss">(tree's random ID)</span> ${shortHex(lmsPublicKey.I, 20)}</p>
-    <p><strong>T[1]</strong> <span class="gloss">(Merkle root = public key)</span> ${shortHex(lmsPublicKey.T1, 24)}</p>
+    <p><strong>T[1]</strong> <span class="gloss">(Merkle root in the public key)</span> ${shortHex(lmsPublicKey.T1, 24)}</p>
+    <p><strong>Public key typecodes</strong> LMS ${lmsPublicKey.typecode} · LM-OTS ${lmsPublicKey.otsTypecode}</p>
     <p><strong>q (leaf index)</strong> <span class="gloss">(next key to burn)</span> ${lmsPrivateKey.q}</p>
     <p class="${warningClass}"><strong>Signatures remaining</strong> ${rem} / ${LEAF_COUNT}</p>
     <p><strong>Used</strong> ${pctUsed.toFixed(2)}%</p>
@@ -607,7 +608,7 @@ function renderAuthPathDetails(): void {
   }
 
   rows.push(
-    '<div class="climb-root mono">Computed root <span class="climb-node cur">root</span> must equal public key <strong>T[1]</strong> &mdash; otherwise the signature is rejected.</div>',
+    '<div class="climb-root mono">The computed root <span class="climb-node cur">root</span> must equal <strong>T[1]</strong> from the public key. A mismatch rejects the signature.</div>',
   );
   steps.innerHTML = rows.join('');
 }
@@ -1109,7 +1110,11 @@ async function handleHssSign(): Promise<void> {
     const ok = await hssVerify(msg, signature, publicKey);
 
     if (revision !== hssEvidenceRevision) return;
-    box.textContent = `${signature.length} bytes • verify=${ok ? 'valid' : 'invalid'}\n${bytesToHex(signature).slice(0, 220)}...`;
+    if (!ok) {
+      box.textContent = 'Verification failed. No signature is shown. This leaf is still consumed.';
+      return;
+    }
+    box.textContent = `${signature.length} bytes • verify=valid\n${bytesToHex(signature).slice(0, 220)}...`;
   } catch (err) {
     if (revision !== hssEvidenceRevision) return;
     box.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
