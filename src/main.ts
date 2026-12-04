@@ -178,19 +178,19 @@ function setupLayout(): void {
             or consuming a signing index. See <a href="https://www.rfc-editor.org/rfc/rfc8554.html#section-4.5">RFC 8554 §4.5</a>.
           </p>
           <div class="ots-legend mono" aria-hidden="true">
-            <span class="ots-swatch known"></span> revealed to attacker
-            <span class="ots-swatch reach"></span> attacker can chain forward
-            <span class="ots-swatch locked"></span> one-way locked (needs the secret)
+            <span class="ots-swatch known"></span> example depth A
+            <span class="ots-swatch reach"></span> depths reachable by hashing forward from A
+            <span class="ots-swatch locked"></span> depths shallower than A
           </div>
           <div class="controls stacked">
-            <label for="ots-msg-a">Message A (the signer signs this)</label>
+            <label for="ots-msg-a">Example message A</label>
             <input id="ots-msg-a" value="firmware v2.3.1" aria-describedby="ots-note" />
-            <label for="ots-msg-b">Message B (a different message, same leaf)</label>
+            <label for="ots-msg-b">Example message B</label>
             <input id="ots-msg-b" value="firmware v2.3.2" aria-describedby="ots-note" />
             <button id="btn-ots-demo">Compare chain depths</button>
           </div>
           <div id="ots-note" class="note" role="status" aria-live="polite">Generate the LMS key in Exhibit 1, then run this to see real chain depths for these messages.</div>
-          <div id="ots-chains" class="ots-chains" role="group" aria-label="Winternitz chains for the first positions"></div>
+          <div id="ots-chains" class="ots-chains" role="group" aria-label="Winternitz depths for selected digest and checksum positions"></div>
         </section>
 
         <section class="panel" id="exhibit-auth" aria-labelledby="h2-ex3">
@@ -422,7 +422,7 @@ async function handleOtsDemo(): Promise<void> {
   if (!note || !chains || !inputA || !inputB || lmsKeyGenerating) return;
 
   if (!lmsPrivateKey) {
-    note.textContent = 'Generate the LMS keypair in Exhibit 1 first — this reads the real key.';
+    note.textContent = 'Generate the LMS keypair in Exhibit 1 first. The comparison uses its public identifier.';
     note.className = 'note amber';
     return;
   }

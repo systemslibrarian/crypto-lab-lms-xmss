@@ -9,6 +9,8 @@ test('LM-OTS comparison shows digest and checksum depths without signing', async
   const compare = panel.getByRole('button', { name: 'Compare chain depths' });
   await expect(panel).toContainText('checksum supplies two more');
   await expect(panel).toContainText('without making signatures or consuming a signing index');
+  await expect(panel.getByRole('textbox', { name: 'Example message A' })).toBeVisible();
+  await expect(panel.getByRole('textbox', { name: 'Example message B' })).toBeVisible();
   await expect(compare).toBeDisabled();
   await page.getByRole('button', { name: 'Generate LMS Keypair' }).click();
   await expect(compare).toBeEnabled({ timeout: 100_000 });
@@ -16,6 +18,7 @@ test('LM-OTS comparison shows digest and checksum depths without signing', async
   const originalState = await publicState.innerText();
   await compare.click();
   await expect(panel.locator('.chain-row')).toHaveCount(10);
+  await expect(panel.getByRole('group', { name: 'Winternitz depths for selected digest and checksum positions' })).toBeVisible();
   await expect(panel).toContainText('checksum 1');
   await expect(panel).toContainText('checksum 2');
   await expect(panel.locator('#ots-note')).toContainText(/at \d+ of 34 positions/);
