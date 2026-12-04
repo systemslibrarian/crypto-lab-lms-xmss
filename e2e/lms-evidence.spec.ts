@@ -10,9 +10,26 @@ test('LMS signing and its authentication path follow the current message', async
   const path = page.locator('#auth-steps');
   await page.locator('#btn-lms-keygen').click();
   await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
+  const leaves = page.getByRole('group', { name: 'LMS leaf key grid' });
+  const cursor = leaves.locator('button[tabindex="0"]');
+  await expect(cursor).toHaveCount(1);
+  await cursor.focus();
+  await cursor.press('End');
+  await expect(cursor).toHaveAttribute('data-leaf', '1023');
+  await cursor.press('Home');
+  await cursor.press('ArrowRight');
+  await expect(cursor).toHaveAttribute('data-leaf', '1');
+  await cursor.press('ArrowLeft');
+  await expect(cursor).toBeFocused();
+  await cursor.press('Enter');
+  await expect(page.locator('#leaf-info')).toHaveText('Leaf 0: available • next signing index');
+  await cursor.press('Tab');
+  await expect(leaves.locator('button:focus')).toHaveCount(0);
+
   await message.fill('Library notice A');
   await page.getByRole('button', { name: 'Sign Message', exact: true }).click();
   await expect(status).toContainText('Signed with q=0. Verify=valid.');
+  await expect(page.locator('#leaf-info')).toHaveText('Leaf 0: USED (unsafe to reuse)');
   await expect(path).toContainText('Start: leaf q=0');
   await message.fill('Library notice B');
   await expect(status).toBeEmpty();

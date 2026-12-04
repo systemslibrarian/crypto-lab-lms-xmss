@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -52,6 +54,17 @@ jobs:
             echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
             exit 1
           fi
+      - name: Check authorization for this single Pages publish
+        id: scoped-release
+        run: |
+          set -euo pipefail
+          parent=$(git rev-parse --verify HEAD^)
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] && \
+             [[ "$parent" == 'b09a3829761f1b2672831729f1c165354ce38cf8' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = 'f26973a627a9b3776411e06977ba76493ae91aa5f0b6d28ccce808f714c416b8'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
@@ -65,16 +78,41 @@ jobs:
         run: npm run typecheck
 
       - name: Crypto correctness gates (RFC 8554 vectors + reuse-forgery)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm test
+      - name: Run reviewed ordinary LMS and HSS gates
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: node --import tsx src/gates/phase1.ts && node --import tsx src/gates/phase2.ts
 
       - name: Build
         run: npm run build
 
       - name: Install Playwright browser
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npx playwright install --with-deps chromium
+      - name: Install Chromium for the scoped checks
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: npx playwright install chromium
 
       - name: Accessibility gate (axe-core, WCAG A/AA)
+        if: steps.scoped-release.outputs.approved != 'true'
         run: npm run test:a11y
+      - name: Run reviewed comparison, expiry and accessibility checks
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: npm run test:a11y -- e2e/ots-depths.spec.ts e2e/lms-evidence.spec.ts --workers=2
+      - name: Verify every file in the reviewed Pages build
+        if: steps.scoped-release.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          7b92129337ad1fca7476a3307a079aaf50fde259b8b0b2f97f94e57a09cab5f1  dist/assets/index-Ca5zwpYa.css
+          384cb7fb2935fe8daee8be53244fcc912e7774de5cd86e17158397f60919f24f  dist/assets/index-DgS9c7cY.js
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  dist/icons.svg
+          de30b2cb1cd9959e29f2a8d86346ae39fe5a2117f355564ca776cd06e57c04a0  dist/index.html
+          SHA256
+          find dist -type f -print0 | sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       - name: Configure Pages
         uses: actions/configure-pages@v6

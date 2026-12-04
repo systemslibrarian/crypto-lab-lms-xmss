@@ -137,8 +137,9 @@ function setupLayout(): void {
           </div>
           <div id="lms-pk" class="kv" aria-live="polite"></div>
           <div id="lms-meter" class="meter" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Signatures used"></div>
+          <p id="leaf-help" class="muted">Use Left and Right to move through leaf indexes, Home and End to reach the first and last leaf, and Enter to inspect.</p>
           <div id="leaf-info" class="note" role="status" aria-live="polite">Click a leaf square to inspect its status.</div>
-          <div id="leaf-grid" class="leaf-grid" role="group" aria-label="LMS leaf key grid"></div>
+          <div id="leaf-grid" class="leaf-grid" role="group" aria-label="LMS leaf key grid" aria-describedby="leaf-help"></div>
         </section>
 
         <section class="panel" id="exhibit-2" aria-labelledby="h2-ex2">
@@ -329,6 +330,24 @@ function renderLmsPublic(): void {
   }
 }
 
+let leafCursor = 0;
+let inspectedLeaf: number | null = null;
+
+function renderLeafInfo(): void {
+  const info = document.querySelector<HTMLDivElement>('#leaf-info');
+  if (!info) return;
+
+  if (!lmsPrivateKey || inspectedLeaf === null) {
+    info.textContent = 'Click a leaf square to inspect its status.';
+    return;
+  }
+
+  const used = lmsPrivateKey.usedIndexes.has(inspectedLeaf);
+  const label = used ? 'USED (unsafe to reuse)' : 'available';
+  const next = !used && inspectedLeaf === lmsPrivateKey.q ? ' • next signing index' : '';
+  info.textContent = `Leaf ${inspectedLeaf}: ${label}${next}`;
+}
+
 function renderLeafGrid(): void {
   const grid = document.querySelector<HTMLDivElement>('#leaf-grid');
   if (!grid) {
@@ -346,9 +365,13 @@ function renderLeafGrid(): void {
     const usedClass = used.has(i) ? 'used' : 'fresh';
     const currentClass = i === current ? 'current' : '';
     const stateLabel = used.has(i) ? 'used' : i === current ? 'next signing index' : 'available';
-    fragments.push(`<button class="leaf ${usedClass} ${currentClass}" data-leaf="${i}" aria-label="${i % 10}: leaf ${i}, ${stateLabel}" title="Leaf ${i}: ${stateLabel}">${i % 10}</button>`);
+    fragments.push(`<button class="leaf ${usedClass} ${currentClass}" data-leaf="${i}" tabindex="${i === leafCursor ? 0 : -1}" aria-label="${i % 10}: leaf ${i}, ${stateLabel}" title="Leaf ${i}: ${stateLabel}">${i % 10}</button>`);
   }
+  const restoreFocus = grid.contains(document.activeElement);
   grid.innerHTML = fragments.join('');
+  if (restoreFocus) {
+    grid.querySelector<HTMLButtonElement>('[tabindex="0"]')?.focus({ preventScroll: true });
+  }
 }
 
 /* ── Winternitz chain visualization (Exhibit 3 + reach) ──────────────
@@ -608,6 +631,7 @@ function updatePrerequisiteGates(): void {
 function updateAllLmsViews(): void {
   renderLmsPublic();
   renderLeafGrid();
+  renderLeafInfo();
   renderAuthPathDetails();
   updatePrerequisiteGates();
 }
@@ -648,6 +672,8 @@ async function handleLmsKeygen(): Promise<void> {
     lmsPrivateKey = result.privateKey;
     lmsPublicKey = result.publicKey;
     lmsStorageKey = keyId(result.publicKey);
+    leafCursor = 0;
+    inspectedLeaf = null;
 
     const stored = readStoredUsedIndexes();
     lmsPrivateKey.usedIndexes = stored;
@@ -740,17 +766,33 @@ async function handleLmsSign(): Promise<void> {
 }
 
 function handleLeafClick(event: Event): void {
-  const target = event.target as HTMLElement;
-  if (!target.classList.contains('leaf') || !lmsPrivateKey) {
-    return;
+  const leaf = (event.target as Element).closest<HTMLButtonElement>('button.leaf');
+  if (!leaf) return;
+  inspectedLeaf = Number(leaf.dataset.leaf);
+  renderLeafInfo();
+}
+
+function handleLeafFocus(event: FocusEvent): void {
+  const leaf = (event.target as Element).closest<HTMLButtonElement>('button.leaf');
+  if (!leaf || leaf.tabIndex === 0) return;
+  leaf.parentElement?.querySelector<HTMLButtonElement>('[tabindex="0"]')?.setAttribute('tabindex', '-1');
+  leafCursor = Number(leaf.dataset.leaf);
+  leaf.tabIndex = 0;
+}
+
+function handleLeafKeyDown(event: KeyboardEvent): void {
+  const leaf = (event.target as Element).closest<HTMLButtonElement>('button.leaf');
+  if (!leaf || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  let index = Number(leaf.dataset.leaf);
+  switch (event.key) {
+    case 'ArrowLeft': index = Math.max(0, index - 1); break;
+    case 'ArrowRight': index = Math.min(LEAF_COUNT - 1, index + 1); break;
+    case 'Home': index = 0; break;
+    case 'End': index = LEAF_COUNT - 1; break;
+    default: return;
   }
-  const idx = Number(target.dataset.leaf ?? '-1');
-  const info = document.querySelector<HTMLDivElement>('#leaf-info');
-  if (!info || idx < 0) {
-    return;
-  }
-  const used = lmsPrivateKey.usedIndexes.has(idx);
-  info.textContent = `Leaf ${idx}: ${used ? 'USED (unsafe to reuse)' : 'available'}${idx === lmsPrivateKey.q ? ' • next signing index' : ''}`;
+  event.preventDefault();
+  leaf.parentElement?.querySelector<HTMLButtonElement>(`[data-leaf="${index}"]`)?.focus();
 }
 
 function handleUnsafeQOverride(): void {
@@ -1105,6 +1147,8 @@ function bindEvents(): void {
   btnUnsafeQ?.addEventListener('click', handleUnsafeQOverride);
   btnExport?.addEventListener('click', handleExportDanger);
   leafGrid?.addEventListener('click', handleLeafClick);
+  leafGrid?.addEventListener('focusin', handleLeafFocus);
+  leafGrid?.addEventListener('keydown', handleLeafKeyDown);
   btnForge?.addEventListener('click', () => {
     void handleForge();
   });
