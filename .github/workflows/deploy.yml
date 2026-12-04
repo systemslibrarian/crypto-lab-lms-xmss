@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -56,8 +58,9 @@ jobs:
         id: scoped-release
         run: |
           set -euo pipefail
+          parent=$(git rev-parse --verify HEAD^)
           if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] && \
-             [[ "$(git rev-parse HEAD^)" == '1bd6e725356adc256ad1b05a8738f495d57d201b' ]]; then
+             [[ "$parent" == '15614bda9e08d0b226573d81cb3e6eb8b392c559' ]]; then
             source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
             test "$source" = 'e5ba3711fc37499060a33985eb7677964427a139236198c4f0ed6994cee4d60c'
             echo 'approved=true' >> "$GITHUB_OUTPUT"
