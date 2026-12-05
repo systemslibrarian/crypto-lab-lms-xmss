@@ -7,6 +7,7 @@ test('LMS signing and its authentication path follow the current message', async
   await page.goto('.');
   const message = page.locator('#lms-message');
   const status = page.locator('#lms-sign-status');
+  const indexLog = page.locator('#lms-index-log');
   const path = page.locator('#auth-steps');
   const exportButton = page.getByRole('button', { name: 'Export Secret State (Unsafe)' });
   const exportPreview = page.locator('#export-box');
@@ -35,14 +36,28 @@ test('LMS signing and its authentication path follow the current message', async
   await message.fill('Library notice A');
   await page.getByRole('button', { name: 'Sign Message', exact: true }).click();
   await expect(status).toContainText('Signed with q=0. Verify=valid.');
+  await expect(indexLog).toHaveText('Classroom index log saved in this browser (1 used).');
   await expect(page.locator('#leaf-info')).toHaveText('Leaf 0: USED (unsafe to reuse)');
   await expect(path).toContainText('Start: leaf q=0');
   await message.fill('Library notice B');
   await expect(status).toBeEmpty();
   await expect(page.locator('#lms-signature')).toBeEmpty();
   await expect(path).toContainText('Sign a message in Exhibit 2');
+  await page.evaluate(() => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key.startsWith('lms-used-')) {
+        Storage.prototype.setItem = original;
+        throw new DOMException('Classroom test: storage blocked', 'QuotaExceededError');
+      }
+      return original.call(this, key, value);
+    };
+  });
   await page.getByRole('button', { name: 'Sign Again', exact: true }).click();
   await expect(status).toContainText('Signed with q=1. Verify=valid.');
+  await expect(indexLog).toContainText('The classroom index log could not be saved.');
+  await expect(indexLog).toHaveAttribute('role', 'status');
+  await expect(leaves.locator('button[data-leaf="1"]')).toHaveAccessibleName(/leaf 1, used/);
   await expect(status).not.toContainText('same message');
   await expect(path).toContainText('Start: leaf q=1');
   await exportButton.click();

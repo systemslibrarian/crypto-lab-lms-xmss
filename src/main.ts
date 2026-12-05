@@ -72,10 +72,13 @@ function persistUsedIndexes(): void {
   if (!lmsPrivateKey || !lmsStorageKey) {
     return;
   }
+  const status = document.querySelector<HTMLElement>('#lms-index-log');
   const used = [...lmsPrivateKey.usedIndexes].sort((a, b) => a - b);
   try {
     localStorage.setItem(usedKeyStorageName(lmsStorageKey), JSON.stringify(used));
+    if (status) status.textContent = `Classroom index log saved in this browser (${used.length} used).`;
   } catch (err) {
+    if (status) status.textContent = 'The classroom index log could not be saved. The active signer still tracks used leaves in memory.';
     console.warn('The classroom index log could not be saved.', err);
   }
 }
@@ -158,6 +161,7 @@ function setupLayout(): void {
           </div>
           <p class="muted" id="randomizer-note">In ordinary signing, the signer generates its message randomizer C using Web Crypto. RFC 8554 requires C to be unpredictable. An approved random source inside the protected signer is part of the production boundary.</p>
           <div id="lms-sign-status" class="note" role="status" aria-live="polite"></div>
+          <p id="lms-index-log" class="muted" role="status">No classroom index log has been written yet.</p>
           <div id="lms-signature" class="mono sig" role="status" aria-live="polite" aria-label="LMS signature bytes"></div>
           <div class="danger">
             <h3>Danger Zone</h3>
