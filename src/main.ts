@@ -162,8 +162,9 @@ function setupLayout(): void {
           <div class="danger">
             <h3>Danger Zone</h3>
             <p>Exported state can be cloned or rolled back. Exhibit 5 makes that failure concrete: it burns the live signer&rsquo;s next leaf, then stages stale copies that reuse that same leaf.</p>
-            <button id="btn-export-state" class="danger-btn">Export Secret State (Unsafe)</button>
-            <textarea id="export-box" readonly placeholder="Unsafe export appears here" aria-label="Exported private state — unsafe"></textarea>
+            <p id="export-scope">The preview shows a snapshot of this classroom key. Starting key generation clears the preview.</p>
+            <button id="btn-export-state" class="danger-btn" aria-describedby="export-scope" disabled>Export Secret State (Unsafe)</button>
+            <textarea id="export-box" readonly placeholder="Unsafe export appears here" aria-label="Exported private state — unsafe" aria-describedby="export-scope"></textarea>
           </div>
         </section>
 
@@ -654,9 +655,13 @@ function retireLmsEvidence(): void {
 async function handleLmsKeygen(): Promise<void> {
   const btn = document.querySelector<HTMLButtonElement>('#btn-lms-keygen');
   const progress = document.querySelector<HTMLSpanElement>('#lms-progress');
+  const exportButton = document.querySelector<HTMLButtonElement>('#btn-export-state');
+  const exportPreview = document.querySelector<HTMLTextAreaElement>('#export-box');
   lmsKeyGenerating = true;
   retireLmsEvidence();
   retireOtsComparison();
+  if (exportButton) exportButton.disabled = true;
+  if (exportPreview) exportPreview.value = '';
   setButtonBusy(btn, true, 'Generating...');
   if (progress) {
     progress.textContent = 'Generating 1024 leaves...';
@@ -689,11 +694,14 @@ async function handleLmsKeygen(): Promise<void> {
     updateAllLmsViews();
   } catch (err) {
     if (progress) {
-      progress.textContent = 'Error - see console';
+      progress.textContent = lmsPrivateKey
+        ? 'Key generation failed. Previous LMS keypair is still active.'
+        : 'Key generation failed. No LMS keypair is available.';
     }
     console.error(err);
   } finally {
     lmsKeyGenerating = false;
+    if (exportButton) exportButton.disabled = !lmsPrivateKey;
     setButtonBusy(btn, false);
   }
 }
@@ -818,7 +826,7 @@ function handleUnsafeQOverride(): void {
 
 function handleExportDanger(): void {
   const box = document.querySelector<HTMLTextAreaElement>('#export-box');
-  if (!box || !lmsPrivateKey || !lmsPublicKey) {
+  if (lmsKeyGenerating || !box || !lmsPrivateKey || !lmsPublicKey) {
     return;
   }
 

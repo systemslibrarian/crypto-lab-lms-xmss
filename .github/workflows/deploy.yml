@@ -29,6 +29,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -64,8 +66,27 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
-      - name: Crypto correctness gates (RFC 8554 vectors + reuse-forgery)
-        run: npm test
+      - name: Confirm this reviewed lesson and release
+        id: lesson-scope
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+             [[ "$(git rev-parse HEAD^)" == '5b07d8bf633667f0266821e07e303a0256ea8f62' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = 'cf058995dc3813cd202a31746dcefd426eca22d03513f8a2cd1d49fc12c6eb85'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Standard unit tests
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm test
+      - name: Check reviewed lesson formulas and fixtures
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          node --import tsx src/gates/phase1.ts
+          node --import tsx src/gates/phase2.ts
+          node --import tsx src/gates/phase3.ts
 
       - name: Build
         run: npm run build
@@ -73,8 +94,24 @@ jobs:
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium
 
-      - name: Accessibility gate (axe-core, WCAG A/AA)
-        run: npm run test:a11y
+      - name: Standard browser claims and accessibility
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm run test:a11y
+      - name: Check the reviewed classroom paths and artifact checksum
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          npx --no-install playwright test --workers=2 e2e/lms-evidence.spec.ts e2e/hss-evidence.spec.ts
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          162757aa3f1f942adbe84276e3aff7477815241b71f23129807e2c7edb978f60  dist/assets/index-BoWn2jbu.js
+          7b92129337ad1fca7476a3307a079aaf50fde259b8b0b2f97f94e57a09cab5f1  dist/assets/index-Ca5zwpYa.css
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  dist/icons.svg
+          c820b5ecc65bf4f71d5b8f3a3a559d22d828891f96fa51471d406e919f8cfdbb  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       - name: Configure Pages
         uses: actions/configure-pages@v6

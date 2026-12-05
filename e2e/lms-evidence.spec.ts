@@ -8,8 +8,12 @@ test('LMS signing and its authentication path follow the current message', async
   const message = page.locator('#lms-message');
   const status = page.locator('#lms-sign-status');
   const path = page.locator('#auth-steps');
+  const exportButton = page.getByRole('button', { name: 'Export Secret State (Unsafe)' });
+  const exportPreview = page.locator('#export-box');
+  await expect(exportButton).toBeDisabled();
   await page.locator('#btn-lms-keygen').click();
   await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
+  await expect(exportButton).toBeEnabled();
   await expect(page.locator('#lms-pk')).toContainText('Merkle root in the public key');
   await expect(page.locator('#lms-pk')).toContainText('Public key typecodes LMS 6 · LM-OTS 4');
   const leaves = page.getByRole('group', { name: 'LMS leaf key grid' });
@@ -41,9 +45,27 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(status).toContainText('Signed with q=1. Verify=valid.');
   await expect(status).not.toContainText('same message');
   await expect(path).toContainText('Start: leaf q=1');
+  await exportButton.click();
+  expect(await exportPreview.evaluate(field => (field as HTMLTextAreaElement).value.length > 0)).toBe(true);
+  await page.evaluate(() => {
+    const original = crypto.subtle.digest;
+    crypto.subtle.digest = async () => {
+      crypto.subtle.digest = original;
+      await new Promise<void>(resolve => {
+        window.addEventListener('fail-lms-replacement-keygen', () => resolve(), { once: true });
+      });
+      throw new Error('Classroom test: replacement LMS key generation failed');
+    };
+  });
   await page.locator('#btn-lms-keygen').click();
+  await expect(exportButton).toBeDisabled();
+  expect(await exportPreview.evaluate(field => (field as HTMLTextAreaElement).value === '')).toBe(true);
   await expect(status).toBeEmpty();
   await expect(path).toContainText('Sign a message in Exhibit 2');
+  await page.evaluate(() => window.dispatchEvent(new Event('fail-lms-replacement-keygen')));
+  await expect(page.locator('#lms-progress')).toHaveText('Key generation failed. Previous LMS keypair is still active.');
+  await expect(exportButton).toBeEnabled();
+  expect(await exportPreview.evaluate(field => (field as HTMLTextAreaElement).value === '')).toBe(true);
 });
 
 test('deployment guidance bounds the browser evidence', async ({ page }) => {
