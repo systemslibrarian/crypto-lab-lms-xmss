@@ -7,8 +7,8 @@ Browser-based educational demo of Leighton-Micali Signatures (LMS) and the Hiera
 This project demonstrates stateful hash-based signatures in the browser:
 
 - LM-OTS (Winternitz one-time signatures), parameter set `LMOTS_SHA256_N32_W8`
-- LMS Merkle signatures, parameter set `LMS_SHA256_M32_H10` (1024 signatures per tree)
-- Two-level HSS hierarchy (root `H=5`, leaf `H=10`) for 32,768 total signatures
+- LMS Merkle signatures, parameter set `LMS_SHA256_M32_H10` (1,024 one-time signing slots per tree)
+- Two-level HSS hierarchy (root `H=5`, leaf `H=10`) with up to 32,768 successful message signatures
 
 All hashing uses Web Crypto `subtle.digest('SHA-256', ...)`.
 
@@ -21,7 +21,7 @@ The exhibits build the picture bottom-up so the forgery lands as understanding, 
 3. **Inside One OTS — the Winternitz Chain** — compare randomized digest and checksum depths for two messages without producing signatures or consuming a signing index. A shallower depth cannot be reached by hashing forward from a deeper one.
 4. **Authentication Path Walk** — a real slice of the same Merkle tree, climbing sibling-by-sibling from the signed leaf up to the root `T[1]`.
 5. **Index Reuse → Live Forgery** — observe a classroom trial with a chosen number of signatures from one reused index and interpret the verifier verdict within its search budget.
-6. **HSS Hierarchy** — a two-level tree signing 32,768 messages total.
+6. **HSS Hierarchy** — up to 32 certified child trees, each with 1,024 message-signing slots.
 7. **When Stateful Signatures Win** — where LMS/XMSS is the right tool and where it is not.
 
 Every symbol (`I`, `q`, `T[1]`, LM-OTS, depth) is glossed inline at the top of the page so a newcomer to RFC 8554 notation can follow along, while the real per-position depth vectors and honest reach caveats keep it worthwhile for a professional.
@@ -45,7 +45,7 @@ Walk the seven exhibits: generate LM-OTS and LMS keys, see the one-way Winternit
 ## What Can Go Wrong
 
 - State reuse destroys security: signing two different messages with the same LMS/LM-OTS index can leak enough structure to enable forgery.
-- Key exhaustion is real: `H=10` means exactly 1024 signatures for one LMS tree.
+- Key exhaustion is real: `H=10` gives exactly 1,024 one-time slots. Failed signing attempts can consume slots, reducing the number of successful signatures.
 - HSS delays exhaustion, it does not remove it: eventually root-tree slots run out too.
 - LMS reserves the selected leaf in memory before signing and records used indexes in localStorage after the signing attempt. HSS holds its selection and allocation state in browser memory. Its remaining capacity counts the active child’s unused message leaves plus the message capacity of children the root can still certify. Failed signing attempts can consume a reserved leaf. Neither implements durable signing state. The unsafe manual override deliberately violates the single-use rule. [NIST SP 800-208 §8.1](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37) requires conforming signing modules to store the incremented index in nonvolatile storage before exporting a signature or accepting another signing request. Keep a reserved leaf unavailable if the signing request subsequently fails.
 - **Physical faults are a separate implementation risk.** For exposed hardware,

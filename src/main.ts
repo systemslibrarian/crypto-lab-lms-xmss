@@ -116,7 +116,7 @@ function setupLayout(): void {
       <section class="framing" aria-label="How to read this demo">
         <p class="framing-lead">
           A <strong>one-time signature (OTS)</strong> is a key you may safely use <em>exactly once</em>.
-          This scheme packs 1024 of them into a Merkle tree so a single public key can sign 1024 times.
+          This scheme packs 1,024 one-time leaves into a Merkle tree, giving one public key up to 1,024 signatures. A failed signing attempt can consume a leaf.
           <strong>This demo shows what breaks when you use one twice.</strong>
         </p>
         <p>The executable schemes here are LMS and HSS. XMSS appears for comparison. This browser illustrates RFC 8554 and does not provide the protected signing hardware or persistent state required by the NIST profile.</p>
@@ -133,7 +133,7 @@ function setupLayout(): void {
       <div class="grid">
         <section class="panel" id="exhibit-1" aria-labelledby="h2-ex1">
           <h2 id="h2-ex1">Exhibit 1: Merkle Tree of OTS Keys</h2>
-          <p class="muted">Generate LMS_SHA256_M32_H10 (1024 signatures) and inspect each leaf state. Run this first for the LMS exhibits. Exhibit 6 generates a separate HSS keypair.</p>
+          <p class="muted">Generate LMS_SHA256_M32_H10 (1,024 signing slots) and inspect each leaf state. Run this first for the LMS exhibits. Exhibit 6 generates a separate HSS keypair.</p>
           <div class="controls">
             <button id="btn-lms-keygen">Generate LMS Keypair</button>
             <span id="lms-progress" class="mono" role="status" aria-live="polite" aria-label="LMS keygen progress">Idle</span>
@@ -252,7 +252,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">The height-5 root signs child public keys. Each height-10 child can sign 1,024 messages. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. A failed signing attempt can still consume a reserved slot. It holds its allocation state in browser memory, so it demonstrates hierarchy and signature encoding only. A production signer needs durable state for both levels.</p>
+          <p class="muted">The height-5 root has 32 slots for certifying child public keys. Each height-10 child has 1,024 message-signing slots. Together they allow up to 32,768 successful message signatures. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. A failed signing attempt can still consume a reserved slot. It holds its allocation state in browser memory, so it demonstrates hierarchy and signature encoding only. A production signer needs durable state for both levels.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -324,7 +324,7 @@ function renderLmsPublic(): void {
     <p><strong>T[1]</strong> <span class="gloss">(Merkle root in the public key)</span> ${shortHex(lmsPublicKey.T1, 24)}</p>
     <p><strong>Public key typecodes</strong> LMS ${lmsPublicKey.typecode} · LM-OTS ${lmsPublicKey.otsTypecode}</p>
     <p><strong>q (leaf index)</strong> <span class="gloss">(next key to burn)</span> ${lmsPrivateKey.q}</p>
-    <p class="${warningClass}"><strong>Signatures remaining</strong> ${rem} / ${LEAF_COUNT}</p>
+    <p class="${warningClass}"><strong>Signing slots remaining</strong> ${rem} / ${LEAF_COUNT}</p>
     <p><strong>Used</strong> ${pctUsed.toFixed(2)}%</p>
   `;
 
@@ -732,7 +732,7 @@ async function handleLmsSign(): Promise<void> {
   }
 
   if (signaturesRemaining(lmsPrivateKey) === 0) {
-    status.textContent = 'ERROR: All 1024 signatures exhausted. Generate a new keypair.';
+    status.textContent = 'ERROR: No unused signing slots remain. Generate a new keypair.';
     status.className = 'note critical';
     return;
   }

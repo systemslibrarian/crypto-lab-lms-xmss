@@ -11,6 +11,8 @@ test('LMS signing and its authentication path follow the current message', async
   const path = page.locator('#auth-steps');
   const exportButton = page.getByRole('button', { name: 'Export Secret State (Unsafe)' });
   const exportPreview = page.locator('#export-box');
+  await expect(page.getByText(/up to 1,024 signatures/)).toBeVisible();
+  await expect(page.getByText(/up to 32,768 successful message signatures/)).toBeVisible();
   await expect(exportButton).toBeDisabled();
   await page.locator('#btn-lms-keygen').click();
   await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
@@ -60,6 +62,20 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(leaves.locator('button[data-leaf="1"]')).toHaveAccessibleName(/leaf 1, used/);
   await expect(status).not.toContainText('same message');
   await expect(path).toContainText('Start: leaf q=1');
+  await message.fill('Library notice C');
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest;
+    crypto.subtle.digest = async () => {
+      crypto.subtle.digest = digest;
+      throw new Error('Classroom test: signing failed after reserving a leaf');
+    };
+  });
+  await page.getByRole('button', { name: 'Sign Again', exact: true }).click();
+  await expect(status).toHaveText('Classroom test: signing failed after reserving a leaf');
+  await expect(page.locator('#lms-pk')).toContainText('Signing slots remaining 1021 / 1024');
+  await expect(leaves.locator('button[data-leaf="2"]')).toHaveAccessibleName(/leaf 2, used/);
+  await expect(page.locator('#lms-signature')).toBeEmpty();
+  await expect(path).toContainText('Sign a message in Exhibit 2');
   await exportButton.click();
   expect(await exportPreview.evaluate(field => (field as HTMLTextAreaElement).value.length > 0)).toBe(true);
   await page.evaluate(() => {
