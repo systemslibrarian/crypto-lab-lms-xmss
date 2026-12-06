@@ -377,11 +377,14 @@ button.warn {
 }
 
 .decision {
-  white-space: pre-line;
   background: #0a1320;
   border: 1px solid #2e5273;
   border-radius: 10px;
   padding: 10px;
+}
+
+.decision a {
+  color: var(--cyan);
 }
 
 .bullets {

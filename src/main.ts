@@ -272,14 +272,15 @@ function setupLayout(): void {
   <p><a href="https://eprint.iacr.org/2026/2624">Guo, Cheng, Preneel and Wang, <em>Provable Security of SHA-256-Based LMS Revisited in the Ideal-Cipher Model</em></a> studies classical ideal-cipher-model bounds. <a href="https://eprint.iacr.org/2026/2635">Strenzke, <em>A Kelsey–Kohno Attack Variant against SHA-2 Message Digests in HSS/LMS and XMSS</em></a> studies attacks pooling signatures across keys, with very large data and computation and attacker-compatible message formats. Its attacks exclude SHAKE256 parameter sets; this is not a blanket security proof for SHAKE256.</p>
   <p>These are theoretical, attack-model-conditional preprints, not a practical break or evidence of standards withdrawal. Their classical analyses do not establish a quantum security bound. They are separate from the live leaf-reuse forgery demonstrated here.</p>
 </aside>
-          <div class="decision mono">
-            Need PQ signatures?
-            Yes -> Is durable per-key leaf counting unsuitable for your signing volume or architecture?
-            Yes -> Evaluate stateless ML-DSA or SLH-DSA for your policy, performance and signature-size requirements
-            No -> Can you manage state reliably?
-            Yes -> Evaluate LMS/XMSS parameters and aggregate-use limits
-            No -> Use stateless schemes
-          </div>
+          <section class="decision" aria-labelledby="deployment-choice">
+            <h3 id="deployment-choice">Choosing a post-quantum signature scheme</h3>
+            <p>Can the signer reserve each one-time leaf durably and prevent its reuse after a crash or restore?</p>
+            <ul class="bullets">
+              <li><strong>If yes:</strong> Evaluate LMS or XMSS alongside stateless alternatives. Check the applicable policy, parameter set, signature size, and expected signing volume.</li>
+              <li><strong>If no:</strong> Evaluate stateless ML-DSA or SLH-DSA under the applicable policy and implementation requirements.</li>
+            </ul>
+            <p><a href="https://csrc.nist.gov/pubs/sp/800/208/final">NIST SP 800-208</a>, §8.1, requires a conforming stateful signer to store the advanced leaf index in nonvolatile storage before releasing the signature or accepting another signing request.</p>
+          </section>
           <ul class="bullets">
             <li>Best fit: firmware, boot chains, root code-signing ceremonies, HSM-bound flows.</li>
             <li>Avoid for general web signatures and distributed unconstrained signers.</li>
