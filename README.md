@@ -19,7 +19,7 @@ The exhibits build the picture bottom-up so the forgery lands as understanding, 
 1. **Merkle Tree of OTS Keys** — generate `LMS_SHA256_M32_H10` (1024 leaves) and inspect each leaf's state. Use the arrow keys to move between leaf indexes, Home or End to jump to an endpoint, and Enter to inspect the focused leaf.
 2. **Signing Consumes State** — sign a message and watch the in-memory signer reserve a leaf before signing. The browser records used indexes for the lesson. A production signer needs durable, atomic allocation state.
 3. **Inside One OTS — the Winternitz Chain** — compare randomized digest and checksum depths for two messages without producing signatures or consuming a signing index. A shallower depth cannot be reached by hashing forward from a deeper one.
-4. **Authentication Path Walk** — a real slice of the same Merkle tree, climbing sibling-by-sibling from the signed leaf up to the root `T[1]`.
+4. **Authentication Path Walk** — a stored-hash slice of the Merkle tree and ten ordered sibling steps that show how verification climbs from the signed leaf to the root `T[1]`.
 5. **Index Reuse → Live Forgery** — observe a classroom trial with a chosen number of signatures from one reused index and interpret the verifier verdict within its search budget.
 6. **HSS Hierarchy** — up to 32 certified child trees, each with 1,024 message-signing slots.
 7. **When Stateful Signatures Win** — where LMS/XMSS is the right tool and where it is not.

@@ -201,7 +201,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-auth" aria-labelledby="h2-ex3">
           <h2 id="h2-ex3">Exhibit 4: Authentication Path Walk</h2>
-          <p class="muted">The leaf at <strong>q</strong> plus 10 sibling hashes rebuild the root <strong>T[1]</strong> &mdash; the same tree from Exhibit 1, climbed one level at a time.</p>
+          <p class="muted">The leaf at <strong>q</strong> plus 10 sibling hashes rebuild the root <strong>T[1]</strong> &mdash; the same tree from Exhibit 1, climbed one level at a time. Each parent hash includes the tree identifier, parent node number, and interior-node domain tag before the ordered pair of child hashes.</p>
           <div id="auth-tree" class="auth-tree" aria-hidden="true"></div>
           <div id="auth-steps" class="tree-climb" aria-live="polite"></div>
         </section>
@@ -547,7 +547,7 @@ function renderAuthTree(): void {
       let role = '';
       if (node === onPath) {
         cls += level === 0 ? ' atn-leaf' : ' atn-path';
-        role = level === 0 ? 'signed leaf q=' + q : 'recomputed';
+        role = level === 0 ? 'signed leaf q=' + q : 'verification path position';
       } else if (node === sibling) {
         cls += ' atn-sib';
         role = 'sibling from signature';
@@ -564,7 +564,7 @@ function renderAuthTree(): void {
     rows.push(`<div class="atn-row"><span class="atn-lname mono">${levelName}</span><div class="atn-cells">${cells.join('')}</div></div>`);
   }
   el.innerHTML =
-    `<p class="atn-caption mono">A 3-level slice of the same tree (leaf grid from Exhibit 1). Green = the signed leaf q=${q}. Gold = the sibling the signature supplies at each level. Blue = the node the verifier recomputes, climbing to the real root T[1].</p>` +
+    `<p class="atn-caption mono">A 3-level slice showing stored hashes from the tree in Exhibit 1. Green marks the signed leaf q=${q}, gold marks siblings supplied in its signature, and blue marks parent positions on the verification path.</p>` +
     rows.join('') +
     `<p class="atn-caption mono">Above this slice, ${h - AUTH_SLICE_LEVELS} more levels finish the climb to T[1].</p>`;
 }
@@ -592,7 +592,7 @@ function renderAuthPathDetails(): void {
   const h = LMS_PARAMS.h;
   let node = (1 << h) + lastLmsQ;
   const rows: string[] = [
-    `<div class="climb-start mono">Start: leaf q=${lastLmsQ} &rarr; hash LM-OTS public key candidate into a leaf node.</div>`,
+    `<div class="climb-start mono">Start: leaf q=${lastLmsQ} &rarr; hash the LM-OTS public key candidate with the tree identifier, node number ${node}, and leaf domain tag.</div>`,
   ];
 
   for (let level = 0; level < h; level += 1) {
@@ -603,17 +603,17 @@ function renderAuthPathDetails(): void {
     // `aria-prohibited-attr`, so it reached no assistive tech at all. `title`
     // still delivers the tooltip, and it is exactly what the sibling box beside
     // it already uses.
-    const cur = '<span class="climb-node cur" title="computed node">node</span>';
-    const sibBox = `<span class="climb-node sib" title="authentication path sibling">sib ${sib}</span>`;
+    const cur = `<span class="climb-node cur">node ${node}</span>`;
+    const sibBox = `<span class="climb-node sib" title="authentication path sibling">sib ${node ^ 1} · ${sib}</span>`;
     const pair = isRight ? `${sibBox}${cur}` : `${cur}${sibBox}`;
     rows.push(
-      `<div class="climb-row"><span class="climb-level mono">L${level + 1}</span><span class="climb-pair">${pair}</span><span class="climb-arrow" aria-hidden="true">&uarr; hash &rarr; parent</span></div>`,
+      `<div class="climb-row"><span class="climb-level mono">L${level + 1}</span><span class="climb-pair">${pair}</span><span class="climb-arrow">Hash left to right &rarr; parent ${Math.floor(node / 2)}</span></div>`,
     );
     node = Math.floor(node / 2);
   }
 
   rows.push(
-    '<div class="climb-root mono">The computed root <span class="climb-node cur">root</span> must equal <strong>T[1]</strong> from the public key. A mismatch rejects the signature.</div>',
+    '<div class="climb-root mono">The verifier matched the computed root to <strong>T[1]</strong> from this LMS public key. A mismatch rejects the signature.</div>',
   );
   steps.innerHTML = rows.join('');
 }

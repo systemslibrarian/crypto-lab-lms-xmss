@@ -41,10 +41,19 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(indexLog).toHaveText('Classroom index log saved in this browser (1 used).');
   await expect(page.locator('#leaf-info')).toHaveText('Leaf 0: USED (unsafe to reuse)');
   await expect(path).toContainText('Start: leaf q=0');
+  await expect(path.locator('.climb-row')).toHaveCount(10);
+  await expect(path).toContainText('matched the computed root to T[1]');
+  await expect(page.locator('#auth-tree')).toContainText('showing stored hashes');
+  const pathAccessibility = await new AxeBuilder({ page }).include('#exhibit-auth')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(pathAccessibility.violations).toEqual([]);
+  await expect(path.locator('.climb-row').first().locator('.climb-node')).toHaveText([/node 1024/, /sib 1025/]);
+  await expect(path.locator('.climb-row').first()).toContainText('Hash left to right → parent 512');
   await message.fill('Library notice B');
   await expect(status).toBeEmpty();
   await expect(page.locator('#lms-signature')).toBeEmpty();
   await expect(path).toContainText('Sign a message in Exhibit 2');
+  await expect(path).not.toContainText('matched the computed root');
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -62,6 +71,8 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(leaves.locator('button[data-leaf="1"]')).toHaveAccessibleName(/leaf 1, used/);
   await expect(status).not.toContainText('same message');
   await expect(path).toContainText('Start: leaf q=1');
+  await expect(path.locator('.climb-row').first().locator('.climb-node')).toHaveText([/sib 1024/, /node 1025/]);
+  await expect(path.locator('.climb-row').first()).toContainText('Hash left to right → parent 512');
   await message.fill('Library notice C');
   await page.evaluate(() => {
     const digest = crypto.subtle.digest;
