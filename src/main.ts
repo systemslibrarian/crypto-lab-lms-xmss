@@ -252,7 +252,8 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">The height-5 root has 32 slots for certifying child public keys. Each height-10 child has 1,024 message-signing slots. Together they allow up to 32,768 successful message signatures. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. A failed signing attempt can still consume a reserved slot. It holds its allocation state in browser memory, so it demonstrates hierarchy and signature encoding only. A production signer needs durable state for both levels.</p>
+          <p class="muted">The height-5 root has 32 slots for certifying child public keys. Each height-10 child has 1,024 message-signing slots. Together they allow up to 32,768 successful message signatures. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory. A production signer needs durable state for both levels.</p>
+          <p class="muted">Total remaining counts the unused slots in the active child and the capacity of children the root can still certify. A failed message-signing attempt can make one reserved message slot unavailable. A failed child certification that consumes a root slot can make 1,024 message slots unavailable at once.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -1048,7 +1049,7 @@ function renderHssState(): void {
     <p><strong>Root q</strong> ${hssPrivateKey.rootLMSKey.q} / ${hssPrivateKey.rootLMSKey.maxQ}</p>
     <p><strong>Active leaf tree</strong> ${hssPrivateKey.levelUsed}</p>
     <p><strong>Leaf q</strong> ${hssPrivateKey.activeLeafLMSKey.q} / ${hssPrivateKey.activeLeafLMSKey.maxQ}</p>
-    <p><strong>Message slots consumed</strong> ${total - remaining}</p>
+    <p><strong>Message slots unavailable</strong> ${total - remaining}</p>
     <p class="${remaining < 3000 ? 'amber' : 'ok'}"><strong>Total remaining</strong> ${remaining}</p>
   `;
 }

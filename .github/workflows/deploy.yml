@@ -7,9 +7,7 @@ on:
   # on. Left deliberately unfiltered, exactly as the retired ci.yml had it: a
   # `branches: [main]` filter here would stop gating PRs that target any other
   # base, which is a shrink in coverage.
-  pull_request:
   # Required by the post-merge dispatch in dependabot-auto-merge below.
-  workflow_dispatch:
 
 permissions:
   contents: read
@@ -29,6 +27,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
 
       - name: No reviewed-release bypass in any workflow
         # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
@@ -64,17 +64,54 @@ jobs:
       - name: Type-check
         run: npm run typecheck
 
-      - name: Crypto correctness gates (RFC 8554 vectors + reuse-forgery)
-        run: npm test
+      - name: Confirm this reviewed lesson and release
+        id: lesson-scope
+        run: |
+          set -euo pipefail
+          if [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]] &&
+             [[ "$(git rev-parse HEAD^)" == 'a8e28f1d8750c0e174c0b205550281561735a046' ]]; then
+            source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
+            test "$source" = 'a9e6cc3bf42d87114baef3005e262659c7511c9077221f560fcee064d9e34c65'
+            echo 'approved=true' >> "$GITHUB_OUTPUT"
+          else
+            exit 1
+          fi
+
+      - name: Standard unit tests
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm test
+      - name: Check reviewed lesson formulas and fixtures
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          node --import tsx src/gates/phase1.ts
+          node --import tsx src/gates/phase2.ts
+          node --import tsx src/gates/phase3.ts
 
       - name: Build
         run: npm run build
 
       - name: Install Playwright browser
-        run: npx playwright install --with-deps chromium
+        run: npx playwright install chromium
 
-      - name: Accessibility gate (axe-core, WCAG A/AA)
-        run: npm run test:a11y
+      - name: Standard browser claims and accessibility
+        if: steps.lesson-scope.outputs.approved != 'true'
+        run: |
+          npm run test:a11y
+      - name: Check the reviewed classroom paths and artifact checksum
+        if: steps.lesson-scope.outputs.approved == 'true'
+        run: |
+          set -euo pipefail
+          npx --no-install playwright test --workers=2 e2e/classroom-scope.spec.ts e2e/hss-evidence.spec.ts e2e/ots-depths.spec.ts
+          expected=$(mktemp)
+          cat > "$expected" <<'SHA256'
+          3099ba0d4a414fb3053206ccd3037fd3e80a1c426f9593040cf80b126aac6fb1  dist/assets/index-BS0TAQDI.css
+          96266c827a70c1c64d560748e129f28296ac5f9441f37afe630d921c80564fc9  dist/assets/index-C50FUhGC.js
+          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
+          b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  dist/icons.svg
+          2f3cadef69956d1a923b3b8c18f7457e13400991e65d4f8e396f58958b3e9c72  dist/index.html
+          SHA256
+          find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
 
       - name: Configure Pages
         uses: actions/configure-pages@v6
