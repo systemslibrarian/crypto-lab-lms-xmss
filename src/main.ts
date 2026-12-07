@@ -117,9 +117,10 @@ function setupLayout(): void {
 
       <section class="framing" aria-label="How to read this demo">
         <p class="framing-lead">
-          A <strong>one-time signature (OTS)</strong> is a key you may safely use <em>exactly once</em>.
+          A <strong>one-time signature (OTS)</strong> scheme allows each key to sign at most one message.
           This scheme packs 1,024 one-time leaves into a Merkle tree, giving one public key up to 1,024 signatures. A failed signing attempt can consume a leaf.
-          <strong>This demo shows what breaks when you use one twice.</strong>
+          <strong>Any reuse violates the single-use requirement.</strong>
+          Exhibit 5 uses multiple signatures from one reused index. Its outcome applies to the configured sample count and search budget.
         </p>
         <p>The executable schemes here are LMS and HSS. XMSS appears for comparison. This browser illustrates RFC 8554 and does not provide the protected signing hardware or persistent state required by the NIST profile.</p>
         <p class="framing-order">Read top to bottom: build the tree (1), spend a key (2), see the one-way chain each key is made of (3), then examine a configured reuse trial (5).</p>

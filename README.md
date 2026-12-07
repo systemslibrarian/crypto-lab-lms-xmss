@@ -101,7 +101,7 @@ Winternitz hash chains are one-way: a chain value at depth `d` can be advanced t
 
 ## Tests
 
-The crypto is validated against RFC 8554 test vectors and the reuse-forgery is proven end-to-end. CI (`.github/workflows/deploy.yml`) runs the type-check and the full gate suite on every push and pull request, and the GitHub Pages deploy is gated on the same checks.
+The first three phases check ordinary signing and verification against RFC 8554 vectors and exercise the signer's allocation rules. Phase 4 checks the result of a specific classroom reuse trial with multiple signatures at one index and a finite search budget. The standard Pages workflow runs the type-check and the full gate suite.
 
 ```bash
 npm test          # type-check is separate; this runs all four gates

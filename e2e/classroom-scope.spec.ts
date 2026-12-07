@@ -5,6 +5,11 @@ for (const width of [380, 1200]) {
   test(`HSS, reuse and deployment guidance is visible and accessible at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('.');
+    const introduction = page.getByRole('region', { name: 'How to read this demo' });
+    await expect(introduction).toContainText('each key to sign at most one message');
+    await expect(introduction).toContainText('Any reuse violates the single-use requirement');
+    await expect(introduction).toContainText('multiple signatures from one reused index');
+    await expect(introduction).toContainText('configured sample count and search budget');
     const reuse = page.locator('#exhibit-forgery');
     await expect(reuse.getByText(/selected sample count and the trial/)).toBeVisible();
     await expect(reuse.getByText(/no assurance that reuse is safe/)).toBeVisible();
@@ -19,6 +24,7 @@ for (const width of [380, 1200]) {
     await expect(choice).toContainText('nonvolatile storage before releasing the signature or accepting another signing request');
     await expect(choice.getByRole('link', { name: 'NIST SP 800-208' })).toBeVisible();
     const result = await new AxeBuilder({ page })
+      .include('.framing')
       .include('.decision')
       .include('#exhibit-forgery')
       .include('#hss-state')
