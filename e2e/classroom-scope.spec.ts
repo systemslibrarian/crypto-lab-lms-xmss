@@ -29,3 +29,33 @@ for (const width of [380, 1200]) {
     expect(result.violations).toEqual([]);
   });
 }
+
+test('changing the trial inputs clears the previous result', async ({ page }) => {
+  await page.goto('.');
+  const verdict = page.locator('#forge-verdict');
+  const signature = page.locator('#forge-sig');
+  const steps = page.locator('#forge-steps');
+  const reach = page.locator('#forge-reach');
+  for (const input of ['#forge-target', '#forge-reuse']) {
+    // Seed the visible result only. The test exercises retirement without launching a trial.
+    await page.evaluate(() => {
+      document.querySelector('#forge-verdict')!.textContent = 'Prior classroom result';
+      document.querySelector('#forge-sig')!.textContent = 'Prior classroom bytes';
+      const step = document.createElement('li');
+      step.textContent = 'Prior classroom step';
+      document.querySelector('#forge-steps')!.append(step);
+      document.querySelector<HTMLElement>('#forge-reach')!.hidden = false;
+    });
+    if (input === '#forge-target') {
+      await page.locator(input).fill('Updated classroom notice');
+    } else {
+      await page.locator(input).focus();
+      await page.keyboard.press('ArrowRight');
+    }
+    await expect(verdict).toBeEmpty();
+    await expect(signature).toBeEmpty();
+    await expect(steps).toBeEmpty();
+    await expect(reach).toBeHidden();
+    await expect(page.locator('#forge-progress')).toHaveText('Idle');
+  }
+});

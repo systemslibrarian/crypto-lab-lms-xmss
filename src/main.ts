@@ -35,6 +35,8 @@ let lastLmsSignature: Uint8Array | null = null;
 let lastLmsQ: number | null = null;
 let lmsEvidenceRevision = 0;
 let lmsKeyGenerating = false;
+let forgeEvidenceRevision = 0;
+let forgeRunning = false;
 
 let hssPrivateKey: HSSPrivateKey | null = null;
 let hssEvidenceRevision = 0;
@@ -627,7 +629,7 @@ function updatePrerequisiteGates(): void {
   const otsBtn = document.querySelector<HTMLButtonElement>('#btn-ots-demo');
   const prereq = document.querySelector<HTMLParagraphElement>('#forge-prereq');
   if (forgeBtn) {
-    forgeBtn.disabled = !ready;
+    forgeBtn.disabled = !ready || lmsKeyGenerating || forgeRunning;
     forgeBtn.title = ready ? '' : 'Run Exhibit 1 (Generate LMS Keypair) first';
   }
   if (otsBtn) otsBtn.disabled = !ready;
@@ -664,6 +666,8 @@ async function handleLmsKeygen(): Promise<void> {
   const exportButton = document.querySelector<HTMLButtonElement>('#btn-export-state');
   const exportPreview = document.querySelector<HTMLTextAreaElement>('#export-box');
   lmsKeyGenerating = true;
+  retireForgeEvidence();
+  updatePrerequisiteGates();
   retireLmsEvidence();
   retireOtsComparison();
   if (exportButton) exportButton.disabled = true;
@@ -707,6 +711,7 @@ async function handleLmsKeygen(): Promise<void> {
     console.error(err);
   } finally {
     lmsKeyGenerating = false;
+    updatePrerequisiteGates();
     if (exportButton) exportButton.disabled = !lmsPrivateKey;
     setButtonBusy(btn, false);
   }
@@ -879,24 +884,34 @@ function appendForgeStep(text: string, tone: 'normal' | 'alarm' = 'normal'): voi
   steps.appendChild(li);
 }
 
+function retireForgeEvidence(): void {
+  forgeEvidenceRevision += 1;
+  document.querySelector('#forge-steps')?.replaceChildren();
+  document.querySelector('#forge-sig')?.replaceChildren();
+  const verdict = document.querySelector('#forge-verdict');
+  if (verdict) {
+    verdict.textContent = '';
+    verdict.className = 'verdict';
+  }
+  const reach = document.querySelector<HTMLElement>('#forge-reach');
+  if (reach) reach.hidden = true;
+  const progress = document.querySelector('#forge-progress');
+  if (progress) progress.textContent = forgeRunning ? 'Settings changed. Previous trial evidence cleared.' : 'Idle';
+}
+
 async function handleForge(): Promise<void> {
   const btn = document.querySelector<HTMLButtonElement>('#btn-forge');
-  const steps = document.querySelector<HTMLOListElement>('#forge-steps');
   const progress = document.querySelector<HTMLSpanElement>('#forge-progress');
   const verdict = document.querySelector<HTMLDivElement>('#forge-verdict');
   const sigBox = document.querySelector<HTMLDivElement>('#forge-sig');
   const reuseInput = document.querySelector<HTMLInputElement>('#forge-reuse');
   const targetInput = document.querySelector<HTMLInputElement>('#forge-target');
   const reach = document.querySelector<HTMLDivElement>('#forge-reach');
-  if (!steps || !verdict || !sigBox || !reuseInput || !targetInput) {
+  if (forgeRunning || lmsKeyGenerating || !verdict || !sigBox || !reuseInput || !targetInput) {
     return;
   }
 
-  steps.innerHTML = '';
-  verdict.textContent = '';
-  verdict.className = 'verdict';
-  sigBox.textContent = '';
-  if (reach) reach.hidden = true;
+  retireForgeEvidence();
 
   if (!lmsPrivateKey || !lmsPublicKey) {
     verdict.textContent = 'Generate an LMS keypair in Exhibit 1 first.';
@@ -905,7 +920,10 @@ async function handleForge(): Promise<void> {
   }
 
   const reuseCount = Number.parseInt(reuseInput.value, 10);
-  const targetMessage = textEncoder.encode(targetInput.value);
+  const target = targetInput.value;
+  const targetMessage = textEncoder.encode(target);
+  const revision = forgeEvidenceRevision;
+  forgeRunning = true;
 
   setButtonBusy(btn, true, 'Attacking...');
   if (progress) progress.textContent = 'Staging the leak...';
@@ -940,6 +958,7 @@ async function handleForge(): Promise<void> {
       },
       messages,
     );
+    if (revision !== forgeEvidenceRevision) return;
     appendForgeStep(
       `The live signer burned <strong>q=${q}</strong>; restored copies then emitted <strong>${reuseCount}</strong> signatures from that same index. Leaf ${q} is now marked used in Exhibit 1.`,
     );
@@ -947,6 +966,7 @@ async function handleForge(): Promise<void> {
     // Stage 2 — distill what the leak exposes.
     if (progress) progress.textContent = 'Analyzing leaked signatures...';
     const knowledge = await gatherKnowledge(I, leaked);
+    if (revision !== forgeEvidenceRevision) return;
     const singleDepths = knowledge.perSignatureDepths[0];
     const reachSingle = meanReachPercent(singleDepths);
     const reachMany = meanReachPercent(knowledge.minDepth);
@@ -991,10 +1011,11 @@ async function handleForge(): Promise<void> {
     if (progress) progress.textContent = 'Forging...';
     const result = await forgeSignature(I, knowledge, targetMessage, lmsPrivateKey.typecode, {
       onProgress: (attempts) => {
-        if (progress) progress.textContent = `Forging... ${attempts} attempts`;
+        if (progress && revision === forgeEvidenceRevision) progress.textContent = `Forging... ${attempts} attempts`;
       },
     });
 
+    if (revision !== forgeEvidenceRevision) return;
     if (!result) {
       verdict.textContent = 'No forgery found within this trial’s search budget. Reuse is still unsafe.';
       verdict.className = 'verdict warnish';
@@ -1002,11 +1023,12 @@ async function handleForge(): Promise<void> {
       return;
     }
     appendForgeStep(
-      `Forged "<strong>${escapeHtml(targetInput.value)}</strong>" in <strong>${result.attempts}</strong> randomizer attempt(s) &mdash; using only public data.`,
+      `Forged "<strong>${escapeHtml(target)}</strong>" in <strong>${result.attempts}</strong> randomizer attempt(s) &mdash; using only public data.`,
     );
 
     // Stage 4 — the genuine public key judges the forgery.
     const accepted = await lmsVerify(targetMessage, result.signature, lmsPublicKey);
+    if (revision !== forgeEvidenceRevision) return;
     if (accepted) {
       verdict.innerHTML =
         '&#10003; FORGED SIGNATURE ACCEPTED by the classroom LMS public key in this configured trial.';
@@ -1019,12 +1041,16 @@ async function handleForge(): Promise<void> {
     sigBox.textContent = `${result.signature.length} bytes\n${bytesToHex(result.signature).slice(0, 220)}...`;
     if (progress) progress.textContent = 'Done';
   } catch (err) {
+    if (revision !== forgeEvidenceRevision) return;
     verdict.textContent = err instanceof Error ? err.message : 'Unknown forgery error.';
     verdict.className = 'verdict warnish';
     if (progress) progress.textContent = 'Error - see console';
     console.error(err);
   } finally {
+    forgeRunning = false;
+    if (progress && revision !== forgeEvidenceRevision) progress.textContent = 'Idle';
     setButtonBusy(btn, false);
+    updatePrerequisiteGates();
   }
 }
 
@@ -1176,7 +1202,9 @@ function bindEvents(): void {
   });
   document.querySelector('#ots-msg-a')?.addEventListener('input', retireOtsComparison);
   document.querySelector('#ots-msg-b')?.addEventListener('input', retireOtsComparison);
+  document.querySelector('#forge-target')?.addEventListener('input', retireForgeEvidence);
   forgeReuse?.addEventListener('input', () => {
+    retireForgeEvidence();
     if (forgeReuseVal) forgeReuseVal.textContent = `${forgeReuse.value} leaked signatures`;
   });
   btnHssKeygen?.addEventListener('click', () => {
