@@ -141,7 +141,8 @@ function setupLayout(): void {
             <span id="lms-progress" class="mono" role="status" aria-live="polite" aria-label="LMS keygen progress">Idle</span>
           </div>
           <div id="lms-pk" class="kv" aria-live="polite"></div>
-          <div id="lms-meter" class="meter" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100" aria-label="Signatures used"></div>
+          <div id="lms-meter" class="meter" role="progressbar" aria-valuenow="0" aria-valuemin="0" aria-valuemax="${LEAF_COUNT}" aria-label="Signing index progress"></div>
+          <p class="muted">This meter tracks the next index. Failed signing can advance it, and the unsafe override can move it to a previously used leaf.</p>
           <p id="leaf-help" class="muted">Use Left and Right to move through leaf indexes, Home and End to reach the first and last leaf, and Enter to inspect.</p>
           <div id="leaf-info" class="note" role="status" aria-live="polite">Click a leaf square to inspect its status.</div>
           <div id="leaf-grid" class="leaf-grid" role="group" aria-label="LMS leaf key grid" aria-describedby="leaf-help"></div>
@@ -320,22 +321,23 @@ function renderLmsPublic(): void {
   }
 
   const rem = signaturesRemaining(lmsPrivateKey);
-  const pctUsed = ((LEAF_COUNT - rem) / LEAF_COUNT) * 100;
+  const q = lmsPrivateKey.q;
+  const pct = (q / LEAF_COUNT) * 100;
   const warningClass = rem === 0 ? 'critical' : rem < 103 ? 'amber' : 'ok';
 
   target.innerHTML = `
     <p><strong>I</strong> <span class="gloss">(tree's random ID)</span> ${shortHex(lmsPublicKey.I, 20)}</p>
     <p><strong>T[1]</strong> <span class="gloss">(Merkle root in the public key)</span> ${shortHex(lmsPublicKey.T1, 24)}</p>
     <p><strong>Public key typecodes</strong> LMS ${lmsPublicKey.typecode} · LM-OTS ${lmsPublicKey.otsTypecode}</p>
-    <p><strong>q (leaf index)</strong> <span class="gloss">(next key to burn)</span> ${lmsPrivateKey.q}</p>
-    <p class="${warningClass}"><strong>Signing slots remaining</strong> ${rem} / ${LEAF_COUNT}</p>
-    <p><strong>Used</strong> ${pctUsed.toFixed(2)}%</p>
+    <p><strong>q (leaf index)</strong> <span class="gloss">(next index to try)</span> ${q}</p>
+    <p class="${warningClass}"><strong>Slots at or above q</strong> ${rem} / ${LEAF_COUNT}</p>
+    <p><strong>Index progress</strong> ${pct.toFixed(2)}%</p>
   `;
 
   const meter = document.querySelector<HTMLDivElement>('#lms-meter');
   if (meter) {
-    const pct = Math.min(100, Math.max(0, pctUsed));
-    meter.setAttribute('aria-valuenow', String(Math.round(pct)));
+    meter.setAttribute('aria-valuenow', String(q));
+    meter.setAttribute('aria-valuetext', q === LEAF_COUNT ? 'Signing index exhausted' : `Next index ${q} of ${LEAF_COUNT} slots`);
     meter.innerHTML = `<div class="fill" style="width:${pct}%"></div>`;
   }
 }

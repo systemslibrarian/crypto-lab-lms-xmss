@@ -9,11 +9,13 @@ test('LMS signing and its authentication path follow the current message', async
   const status = page.locator('#lms-sign-status');
   const indexLog = page.locator('#lms-index-log');
   const path = page.locator('#auth-steps');
+  const meter = page.getByRole('progressbar', { name: 'Signing index progress' });
   const exportButton = page.getByRole('button', { name: 'Export Secret State (Unsafe)' });
   const exportPreview = page.locator('#export-box');
   await expect(page.getByText(/up to 1,024 signatures/)).toBeVisible();
   await expect(page.getByText(/up to 32,768 successful message signatures/)).toBeVisible();
   await expect(exportButton).toBeDisabled();
+  await expect(meter).toHaveAttribute('aria-valuemax', '1024');
   await page.locator('#btn-lms-keygen').click();
   await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
   await expect(exportButton).toBeEnabled();
@@ -38,13 +40,14 @@ test('LMS signing and its authentication path follow the current message', async
   await message.fill('Library notice A');
   await page.getByRole('button', { name: 'Sign Message', exact: true }).click();
   await expect(status).toContainText('Signed with q=0. Verify=valid.');
+  await expect(meter).toHaveAttribute('aria-valuenow', '1');
   await expect(indexLog).toHaveText('Classroom index log saved in this browser (1 used).');
   await expect(page.locator('#leaf-info')).toHaveText('Leaf 0: USED (unsafe to reuse)');
   await expect(path).toContainText('Start: leaf q=0');
   await expect(path.locator('.climb-row')).toHaveCount(10);
   await expect(path).toContainText('matched the computed root to T[1]');
   await expect(page.locator('#auth-tree')).toContainText('showing stored hashes');
-  const pathAccessibility = await new AxeBuilder({ page }).include('#exhibit-auth')
+  const pathAccessibility = await new AxeBuilder({ page }).include('#exhibit-1').include('#exhibit-auth')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(pathAccessibility.violations).toEqual([]);
   await expect(path.locator('.climb-row').first().locator('.climb-node')).toHaveText([/node 1024/, /sib 1025/]);
@@ -83,7 +86,9 @@ test('LMS signing and its authentication path follow the current message', async
   });
   await page.getByRole('button', { name: 'Sign Again', exact: true }).click();
   await expect(status).toHaveText('Classroom test: signing failed after reserving a leaf');
-  await expect(page.locator('#lms-pk')).toContainText('Signing slots remaining 1021 / 1024');
+  await expect(page.locator('#lms-pk')).toContainText('Slots at or above q 1021 / 1024');
+  await expect(meter).toHaveAttribute('aria-valuenow', '3');
+  await expect(meter).toHaveAttribute('aria-valuetext', 'Next index 3 of 1024 slots');
   await expect(leaves.locator('button[data-leaf="2"]')).toHaveAccessibleName(/leaf 2, used/);
   await expect(page.locator('#lms-signature')).toBeEmpty();
   await expect(path).toContainText('Sign a message in Exhibit 2');
