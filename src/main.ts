@@ -437,6 +437,7 @@ function chainRowHtml(
 
 const OTS_DEMO_INDEX = 0; // Only used as input to the depth calculation.
 let otsComparisonRevision = 0;
+let otsComparing = false;
 
 function retireOtsComparison(): void {
   otsComparisonRevision += 1;
@@ -455,7 +456,7 @@ async function handleOtsDemo(): Promise<void> {
   const inputA = document.querySelector<HTMLInputElement>('#ots-msg-a');
   const inputB = document.querySelector<HTMLInputElement>('#ots-msg-b');
   const btn = document.querySelector<HTMLButtonElement>('#btn-ots-demo');
-  if (!note || !chains || !inputA || !inputB || lmsKeyGenerating) return;
+  if (!note || !chains || !inputA || !inputB || lmsKeyGenerating || otsComparing) return;
 
   if (!lmsPrivateKey) {
     note.textContent = 'Generate the LMS keypair in Exhibit 1 first. The comparison uses its public identifier.';
@@ -467,6 +468,7 @@ async function handleOtsDemo(): Promise<void> {
   const revision = otsComparisonRevision;
   const messageA = textEncoder.encode(inputA.value);
   const messageB = textEncoder.encode(inputB.value);
+  otsComparing = true;
   setButtonBusy(btn, true, 'Comparing...');
   try {
     const I = lmsPrivateKey.I;
@@ -501,7 +503,9 @@ async function handleOtsDemo(): Promise<void> {
     note.textContent = err instanceof Error ? err.message : 'Chain demo failed.';
     note.className = 'note critical';
   } finally {
+    otsComparing = false;
     setButtonBusy(btn, false);
+    updatePrerequisiteGates();
   }
 }
 
@@ -635,7 +639,7 @@ function updatePrerequisiteGates(): void {
     forgeBtn.disabled = !ready || lmsKeyGenerating || forgeRunning;
     forgeBtn.title = ready ? '' : 'Run Exhibit 1 (Generate LMS Keypair) first';
   }
-  if (otsBtn) otsBtn.disabled = !ready;
+  if (otsBtn) otsBtn.disabled = !ready || lmsKeyGenerating || otsComparing;
   if (prereq) {
     prereq.hidden = ready;
   }
