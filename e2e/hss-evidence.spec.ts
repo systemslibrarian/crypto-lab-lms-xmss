@@ -9,9 +9,24 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await page.getByRole('button', { name: 'Generate HSS Keypair' }).click();
   await expect(page.locator('#hss-progress')).toHaveText('Ready', { timeout: 220_000 });
   await page.locator('#hss-message').fill('Library firmware notice');
-  await page.getByRole('button', { name: 'Sign with HSS' }).click();
+  const sign = page.getByRole('button', { name: 'Sign with HSS' });
+  await page.evaluate(() => {
+    const original = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = async (algorithm, data) => {
+      crypto.subtle.digest = original;
+      await new Promise<void>(resolve => window.addEventListener('complete-classroom-signing', () => resolve(), { once: true }));
+      return original(algorithm, data);
+    };
+  });
+  await sign.press('Enter');
+  await expect(sign).toHaveAttribute('aria-disabled', 'true');
+  await expect(sign).toBeFocused();
+  await page.keyboard.press('Enter');
+  await page.evaluate(() => window.dispatchEvent(new Event('complete-classroom-signing')));
   const result = page.getByRole('status', { name: 'HSS signature result' });
   await expect(result).toContainText('verify=valid');
+  await expect(sign).toBeEnabled();
+  await expect(sign).toBeFocused();
   await expect(page.locator('#hss-state')).toContainText('Leaf q 1 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Message slots unavailable 1');
   await page.locator('#hss-message').fill('Revised library firmware notice');

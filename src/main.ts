@@ -42,6 +42,7 @@ let hssPrivateKey: HSSPrivateKey | null = null;
 let hssEvidenceRevision = 0;
 let hssPublicKey: HSSPublicKey | null = null;
 let hssKeyGenerating = false;
+let hssSigning = false;
 
 function shortHex(data: Uint8Array, chars = 16): string {
   const hex = bytesToHex(data);
@@ -1134,6 +1135,7 @@ async function handleHssKeygen(): Promise<void> {
 }
 
 async function handleHssSign(): Promise<void> {
+  if (hssSigning) return;
   const input = document.querySelector<HTMLInputElement>('#hss-message');
   const box = document.querySelector<HTMLDivElement>('#hss-sig');
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-sign');
@@ -1152,7 +1154,9 @@ async function handleHssSign(): Promise<void> {
   const revision = hssEvidenceRevision;
   const privateKey = hssPrivateKey;
   const publicKey = hssPublicKey;
-  setButtonBusy(btn, true, 'Signing...');
+  hssSigning = true;
+  btn?.setAttribute('aria-disabled', 'true');
+  box.textContent = 'Signing the displayed message.';
   try {
     const msg = textEncoder.encode(input.value);
     const signature = await hssSign(msg, privateKey);
@@ -1169,8 +1173,9 @@ async function handleHssSign(): Promise<void> {
     box.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
     console.error(err);
   } finally {
+    hssSigning = false;
     if (hssPrivateKey === privateKey) renderHssState();
-    setButtonBusy(btn, false);
+    btn?.removeAttribute('aria-disabled');
   }
 }
 
