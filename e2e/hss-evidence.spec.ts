@@ -60,3 +60,52 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(page.locator('#hss-state')).toContainText('Leaf q 3 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Total remaining 32765');
 });
+
+for (const scheme of ['LMS', 'HSS']) {
+  test(`${scheme} key generation preserves keyboard focus while a request is pending`, async ({ page }) => {
+    await page.addInitScript(() => {
+      let calls = 0;
+      document.addEventListener('check-generation-calls', () => {
+        document.documentElement.dataset.generationCalls = String(calls);
+      });
+      const getRandomValues = Crypto.prototype.getRandomValues;
+      Crypto.prototype.getRandomValues = function <T extends ArrayBufferView | null>(array: T): T {
+        if (array instanceof Uint8Array && array.length === 16) calls += 1;
+        return getRandomValues.call(this, array) as T;
+      };
+      SubtleCrypto.prototype.digest = async () => {
+        await new Promise<void>(resolve => {
+          document.addEventListener('fail-classroom-generation', () => resolve(), { once: true });
+        });
+        throw new Error('Classroom key generation refused');
+      };
+    });
+    await page.goto('.');
+    const generate = page.locator(`#btn-${scheme.toLowerCase()}-keygen`);
+    const progress = page.getByRole('status', { name: `${scheme} keygen progress` });
+
+    await generate.focus();
+    await page.keyboard.press('Enter');
+    await expect(progress).toContainText(/Generating/);
+    await expect(generate).toBeFocused();
+    await expect(generate).toHaveAccessibleName(`Generate ${scheme} Keypair`);
+    await expect(generate).toBeDisabled();
+    await page.keyboard.press('Enter');
+    await page.evaluate(() => document.dispatchEvent(new Event('check-generation-calls')));
+    await expect(page.locator('html')).toHaveAttribute('data-generation-calls', '1');
+
+    await page.evaluate(() => document.dispatchEvent(new Event('fail-classroom-generation')));
+    await expect(progress).toHaveText(`Key generation failed. No ${scheme} keypair is available.`);
+    await expect(generate).toBeEnabled();
+    await expect(generate).toBeFocused();
+    await page.keyboard.press('Enter');
+    await expect(progress).toContainText(/Generating/);
+    await page.evaluate(() => document.dispatchEvent(new Event('check-generation-calls')));
+    await expect(page.locator('html')).toHaveAttribute('data-generation-calls', '2');
+    const scan = await new AxeBuilder({ page }).include(`#btn-${scheme.toLowerCase()}-keygen`)
+      .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+    expect(scan.violations).toEqual([]);
+    await page.evaluate(() => document.dispatchEvent(new Event('fail-classroom-generation')));
+    await expect(generate).toBeEnabled();
+  });
+}

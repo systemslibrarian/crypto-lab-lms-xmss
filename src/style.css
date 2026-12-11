@@ -237,12 +237,17 @@ button {
   min-width: 44px;
 }
 
-button:hover:not(:disabled) {
+button:hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--cyan);
 }
 
-button:disabled {
+button:disabled,
+button[aria-disabled="true"]:not(:focus-visible) {
   opacity: 0.5;
+}
+
+button:disabled,
+button[aria-disabled="true"] {
   cursor: not-allowed;
 }
 

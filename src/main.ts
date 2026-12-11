@@ -668,6 +668,7 @@ function retireLmsEvidence(): void {
 }
 
 async function handleLmsKeygen(): Promise<void> {
+  if (lmsKeyGenerating) return;
   const btn = document.querySelector<HTMLButtonElement>('#btn-lms-keygen');
   const progress = document.querySelector<HTMLSpanElement>('#lms-progress');
   const exportButton = document.querySelector<HTMLButtonElement>('#btn-export-state');
@@ -679,7 +680,7 @@ async function handleLmsKeygen(): Promise<void> {
   retireOtsComparison();
   if (exportButton) exportButton.disabled = true;
   if (exportPreview) exportPreview.value = '';
-  setButtonBusy(btn, true, 'Generating...');
+  btn?.setAttribute('aria-disabled', 'true');
   if (progress) {
     progress.textContent = 'Generating 1024 leaves...';
   }
@@ -720,7 +721,7 @@ async function handleLmsKeygen(): Promise<void> {
     lmsKeyGenerating = false;
     updatePrerequisiteGates();
     if (exportButton) exportButton.disabled = !lmsPrivateKey;
-    setButtonBusy(btn, false);
+    btn?.removeAttribute('aria-disabled');
   }
 }
 
@@ -1094,12 +1095,13 @@ function retireHssEvidence(): void {
 }
 
 async function handleHssKeygen(): Promise<void> {
+  if (hssKeyGenerating) return;
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-keygen');
   const progress = document.querySelector<HTMLSpanElement>('#hss-progress');
   hssKeyGenerating = true;
   retireHssEvidence();
   renderHssState();
-  setButtonBusy(btn, true, 'Generating...');
+  btn?.setAttribute('aria-disabled', 'true');
   if (progress) {
     progress.textContent = 'Generating HSS trees...';
   }
@@ -1126,7 +1128,7 @@ async function handleHssKeygen(): Promise<void> {
   } finally {
     hssKeyGenerating = false;
     retireHssEvidence();
-    setButtonBusy(btn, false);
+    btn?.removeAttribute('aria-disabled');
     renderHssState();
   }
 }
