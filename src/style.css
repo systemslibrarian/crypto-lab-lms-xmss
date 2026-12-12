@@ -568,6 +568,14 @@ input[type='range'] {
   font-size: 0.74rem;
 }
 
+.auth-hashes dd {
+  margin: 0 0 0.6rem;
+}
+
+.auth-hashes code {
+  overflow-wrap: anywhere;
+}
+
 /* ── Winternitz chain diagram (Exhibit 3 + reach) ─────── */
 .ots-legend {
   margin-top: 10px;

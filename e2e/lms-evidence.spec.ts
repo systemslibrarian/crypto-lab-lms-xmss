@@ -1,5 +1,29 @@
 import AxeBuilder from '@axe-core/playwright';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+import { createHash } from 'node:crypto';
+
+async function checkPublicMerklePath(path: Locator, q: number): Promise<void> {
+  const summary = path.getByText('Read full authentication path hashes');
+  await summary.focus();
+  await summary.press('Enter');
+  await expect(path.locator('#auth-root-hash')).toBeVisible();
+  const identifier = await path.locator('#auth-identifier').innerText();
+  const leafHash = await path.locator('#auth-leaf-hash').innerText();
+  const root = await path.locator('#auth-root-hash').innerText();
+  const siblings = await path.locator('#auth-sibling-hashes code').allTextContents();
+  expect(identifier).toMatch(/^[a-f0-9]{32}$/);
+  expect(siblings).toHaveLength(10);
+  let current = leafHash;
+  let node = 1024 + q;
+  for (const sibling of siblings) {
+    expect(sibling).toMatch(/^[a-f0-9]{64}$/);
+    const parent = Math.floor(node / 2).toString(16).padStart(8, '0');
+    const children = node % 2 === 0 ? current + sibling : sibling + current;
+    current = createHash('sha256').update(Buffer.from(identifier + parent + '8383' + children, 'hex')).digest('hex');
+    node = Math.floor(node / 2);
+  }
+  expect(current).toBe(root);
+}
 
 test('LMS signing and its authentication path follow the current message', async ({ page }) => {
   test.setTimeout(250_000);
@@ -69,6 +93,7 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(path.locator('.climb-row')).toHaveCount(10);
   await expect(path).toContainText('matched the computed root to T[1]');
   await expect(page.locator('#auth-tree')).toContainText('showing stored hashes');
+  await checkPublicMerklePath(path, 0);
   const pathAccessibility = await new AxeBuilder({ page }).include('#exhibit-1').include('#exhibit-auth')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(pathAccessibility.violations).toEqual([]);
@@ -79,6 +104,7 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(page.locator('#lms-signature')).toBeEmpty();
   await expect(path).toContainText('Sign a message in Exhibit 2');
   await expect(path).not.toContainText('matched the computed root');
+  await expect(path.locator('.auth-hashes')).toHaveCount(0);
   await page.evaluate(() => {
     const original = Storage.prototype.setItem;
     Storage.prototype.setItem = function (key, value) {
@@ -98,6 +124,7 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(path).toContainText('Start: leaf q=1');
   await expect(path.locator('.climb-row').first().locator('.climb-node')).toHaveText([/sib 1024/, /node 1025/]);
   await expect(path.locator('.climb-row').first()).toContainText('Hash left to right → parent 512');
+  await checkPublicMerklePath(path, 1);
   await message.fill('Library notice C');
   await page.evaluate(() => {
     const digest = crypto.subtle.digest;

@@ -590,20 +590,22 @@ function renderAuthPathDetails(): void {
 
   renderAuthTree();
 
-  if (!lastLmsSignature || lastLmsQ === null) {
+  if (!lastLmsSignature || lastLmsQ === null || !lmsPrivateKey || !lmsPublicKey) {
     steps.innerHTML = '<p class="muted">Sign a message in Exhibit 2 to watch its authentication path rebuild the root.</p>';
     return;
   }
 
   const auth: string[] = [];
-  let offset = 4 + 1124 + 4;
+  let offset = 4 + LMOTS_PARAMS.signatureBytes + 4;
   for (let i = 0; i < LMS_PARAMS.h; i += 1) {
-    auth.push(bytesToHex(lastLmsSignature.slice(offset, offset + 32)));
-    offset += 32;
+    auth.push(bytesToHex(lastLmsSignature.slice(offset, offset + LMS_PARAMS.m)));
+    offset += LMS_PARAMS.m;
   }
 
   const h = LMS_PARAMS.h;
-  let node = (1 << h) + lastLmsQ;
+  const leafNode = (1 << h) + lastLmsQ;
+  let node = leafNode;
+  const siblingHashes: string[] = [];
   const rows: string[] = [
     `<div class="climb-start mono">Start: leaf q=${lastLmsQ} &rarr; hash the LM-OTS public key candidate with the tree identifier, node number ${node}, and leaf domain tag.</div>`,
   ];
@@ -619,6 +621,7 @@ function renderAuthPathDetails(): void {
     const cur = `<span class="climb-node cur">node ${node}</span>`;
     const sibBox = `<span class="climb-node sib" title="authentication path sibling">sib ${node ^ 1} · ${sib}</span>`;
     const pair = isRight ? `${sibBox}${cur}` : `${cur}${sibBox}`;
+    siblingHashes.push(`<li>Node ${node ^ 1} <code>${auth[level]}</code></li>`);
     rows.push(
       `<div class="climb-row"><span class="climb-level mono">L${level + 1}</span><span class="climb-pair">${pair}</span><span class="climb-arrow">Hash left to right &rarr; parent ${Math.floor(node / 2)}</span></div>`,
     );
@@ -628,6 +631,18 @@ function renderAuthPathDetails(): void {
   rows.push(
     '<div class="climb-root mono">The verifier matched the computed root to <strong>T[1]</strong> from this LMS public key. A mismatch rejects the signature.</div>',
   );
+  const showHashes = steps.querySelector<HTMLDetailsElement>('details.auth-hashes')?.open;
+  rows.push(`<details class="auth-hashes"${showHashes ? ' open' : ''}>
+    <summary>Read full authentication path hashes</summary>
+    <p>Use these public values to check the climb from the stored leaf hash to the public root. Full signature verification also checks the message and the LM-OTS signature to compute the starting leaf hash.</p>
+    <dl>
+      <dt>Tree identifier I</dt><dd><code id="auth-identifier">${bytesToHex(lmsPublicKey.I)}</code></dd>
+      <dt>Stored leaf hash at node ${leafNode}</dt><dd><code id="auth-leaf-hash">${bytesToHex(lmsPrivateKey.treeNodes[leafNode])}</code></dd>
+      <dt>Public root T[1]</dt><dd><code id="auth-root-hash">${bytesToHex(lmsPublicKey.T1)}</code></dd>
+    </dl>
+    <p>Sibling hashes from the signature, in order from the leaf upward</p>
+    <ol id="auth-sibling-hashes">${siblingHashes.join('')}</ol>
+  </details>`);
   steps.innerHTML = rows.join('');
 }
 
