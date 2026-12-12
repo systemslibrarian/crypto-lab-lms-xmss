@@ -35,6 +35,7 @@ let lastLmsSignature: Uint8Array | null = null;
 let lastLmsQ: number | null = null;
 let lmsEvidenceRevision = 0;
 let lmsKeyGenerating = false;
+let lmsSigning = false;
 let forgeEvidenceRevision = 0;
 let forgeRunning = false;
 
@@ -727,6 +728,7 @@ async function handleLmsKeygen(): Promise<void> {
 }
 
 async function handleLmsSign(): Promise<void> {
+  if (lmsSigning) return;
   const status = document.querySelector<HTMLDivElement>('#lms-sign-status');
   const sigBox = document.querySelector<HTMLDivElement>('#lms-signature');
   const input = document.querySelector<HTMLInputElement>('#lms-message');
@@ -763,8 +765,10 @@ async function handleLmsSign(): Promise<void> {
     return;
   }
 
-  setButtonBusy(btnSign, true, 'Signing...');
-  setButtonBusy(btnAgain, true, 'Signing...');
+  lmsSigning = true;
+  btnSign?.setAttribute('aria-disabled', 'true');
+  btnAgain?.setAttribute('aria-disabled', 'true');
+  status.textContent = 'Signing the displayed message.';
   try {
     const msgBytes = textEncoder.encode(input.value);
     const { signature, qUsed, remainingSignatures } = await lmsSign(msgBytes, privateKey);
@@ -785,12 +789,13 @@ async function handleLmsSign(): Promise<void> {
     status.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
     status.className = 'note critical';
   } finally {
+    lmsSigning = false;
+    btnSign?.removeAttribute('aria-disabled');
+    btnAgain?.removeAttribute('aria-disabled');
     if (lmsPrivateKey === privateKey) {
       persistUsedIndexes();
       updateAllLmsViews();
     }
-    setButtonBusy(btnSign, false);
-    setButtonBusy(btnAgain, false);
   }
 }
 

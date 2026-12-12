@@ -38,8 +38,30 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(leaves.locator('button:focus')).toHaveCount(0);
 
   await message.fill('Library notice A');
-  await page.getByRole('button', { name: 'Sign Message', exact: true }).click();
+  const sign = page.getByRole('button', { name: 'Sign Message', exact: true });
+  const signAgain = page.getByRole('button', { name: 'Sign Again', exact: true });
+  await page.evaluate(() => {
+    const original = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = async (algorithm, data) => {
+      crypto.subtle.digest = original;
+      await new Promise<void>(resolve => {
+        window.addEventListener('complete-lms-signing', () => resolve(), { once: true });
+      });
+      return original(algorithm, data);
+    };
+  });
+  await sign.press('Enter');
+  await expect(page.locator('#btn-lms-sign')).toBeFocused({ timeout: 1500 });
+  await expect(sign).toHaveAttribute('aria-disabled', 'true');
+  await expect(signAgain).toHaveAttribute('aria-disabled', 'true');
+  await expect(status).toHaveText('Signing the displayed message.');
+  await page.keyboard.press('Enter');
+  await signAgain.evaluate(node => (node as HTMLButtonElement).click());
+  await page.evaluate(() => window.dispatchEvent(new Event('complete-lms-signing')));
   await expect(status).toContainText('Signed with q=0. Verify=valid.');
+  await expect(sign).toBeFocused();
+  await expect(sign).toBeEnabled();
+  await expect(signAgain).toBeEnabled();
   await expect(meter).toHaveAttribute('aria-valuenow', '1');
   await expect(indexLog).toHaveText('Classroom index log saved in this browser (1 used).');
   await expect(page.locator('#leaf-info')).toHaveText('Leaf 0: USED (unsafe to reuse)');
