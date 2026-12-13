@@ -83,6 +83,8 @@ test('LMS signing and its authentication path follow the current message', async
   await signAgain.evaluate(node => (node as HTMLButtonElement).click());
   await page.evaluate(() => window.dispatchEvent(new Event('complete-lms-signing')));
   await expect(status).toContainText('Signed with q=0. Verify=valid.');
+  const preview = page.getByRole('status', { name: 'LMS signature preview' });
+  await expect(preview).toHaveText(/^1452 bytes total\s+First 110 bytes in hex: 00000000[0-9a-f]{212}$/);
   await expect(sign).toBeFocused();
   await expect(sign).toBeEnabled();
   await expect(signAgain).toBeEnabled();

@@ -168,7 +168,7 @@ function setupLayout(): void {
           <p class="muted" id="randomizer-note">In ordinary signing, the signer generates its message randomizer C using Web Crypto. RFC 8554 requires C to be unpredictable. An approved random source inside the protected signer is part of the production boundary.</p>
           <div id="lms-sign-status" class="note" role="status" aria-live="polite"></div>
           <p id="lms-index-log" class="muted" role="status">No classroom index log has been written yet.</p>
-          <div id="lms-signature" class="mono sig" role="status" aria-live="polite" aria-label="LMS signature bytes"></div>
+          <div id="lms-signature" class="mono sig" role="status" aria-live="polite" aria-label="LMS signature preview"></div>
           <div class="danger">
             <h3>Danger Zone</h3>
             <p>Exported state can be cloned or rolled back. Exhibit 5 makes that failure concrete: it burns the live signer&rsquo;s next leaf, then stages stale copies that reuse that same leaf.</p>
@@ -260,6 +260,7 @@ function setupLayout(): void {
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
           <p class="muted">The height-5 root has 32 slots for certifying child public keys. Each height-10 child has 1,024 message-signing slots. Together they allow up to 32,768 successful message signatures. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory. A production signer needs durable state for both levels.</p>
           <p class="muted">Total remaining counts the unused slots in the active child and the capacity of children the root can still certify. A failed message-signing attempt can make one reserved message slot unavailable. A failed child certification that consumes a root slot can make 1,024 message slots unavailable at once.</p>
+          <p class="muted">Predict the signature size before signing. This profile uses 4 bytes for the signed-key count (1), 1,292 for the root signature, 56 for the child public key and 1,452 for the child’s message signature. The result shows the total length and a short hex preview. <a href="https://www.rfc-editor.org/rfc/rfc8554.html#section-6.1">RFC 8554 §6.1</a> defines this order.</p>
           <div class="controls stacked">
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
@@ -796,7 +797,7 @@ async function handleLmsSign(): Promise<void> {
     }
     lastLmsSignature = signature;
     lastLmsQ = qUsed;
-    sigBox.textContent = `${signature.length} bytes\n${bytesToHex(signature).slice(0, 220)}...`;
+    sigBox.textContent = signaturePreview(signature);
     status.textContent = `Signed with q=${qUsed}. Verify=valid. Remaining=${remainingSignatures}.`;
     status.className = 'note ok';
   } catch (err) {
@@ -1115,6 +1116,11 @@ function retireHssEvidence(): void {
   if (result) result.textContent = '';
 }
 
+function signaturePreview(signature: Uint8Array): string {
+  const preview = signature.subarray(0, 110);
+  return `${signature.length} bytes total\nFirst ${preview.length} bytes in hex: ${bytesToHex(preview)}`;
+}
+
 async function handleHssKeygen(): Promise<void> {
   if (hssKeyGenerating) return;
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-keygen');
@@ -1187,7 +1193,7 @@ async function handleHssSign(): Promise<void> {
       box.textContent = 'Verification failed. No signature is shown. This leaf is still consumed.';
       return;
     }
-    box.textContent = `${signature.length} bytes • verify=valid\n${bytesToHex(signature).slice(0, 220)}...`;
+    box.textContent = `verify=valid\n${signaturePreview(signature)}`;
   } catch (err) {
     if (revision !== hssEvidenceRevision) return;
     box.textContent = err instanceof Error ? err.message : 'Unknown signing error.';

@@ -5,6 +5,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   test.setTimeout(300_000);
   await page.goto('.');
   await expect(page.getByText(/A failed child certification that consumes a root slot can make 1,024 message slots unavailable/)).toBeVisible();
+  await expect(page.getByText(/Predict the signature size before signing/)).toContainText('4 bytes for the signed-key count (1), 1,292 for the root signature, 56 for the child public key and 1,452');
   await expect(page.getByRole('button', { name: 'Generate HSS Keypair' })).toBeVisible();
   await page.getByRole('button', { name: 'Generate HSS Keypair' }).click();
   await expect(page.locator('#hss-progress')).toHaveText('Ready', { timeout: 220_000 });
@@ -24,7 +25,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await page.keyboard.press('Enter');
   await page.evaluate(() => window.dispatchEvent(new Event('complete-classroom-signing')));
   const result = page.getByRole('status', { name: 'HSS signature result' });
-  await expect(result).toContainText('verify=valid');
+  await expect(result).toHaveText(/^verify=valid\s+2804 bytes total\s+First 110 bytes in hex: 00000001[0-9a-f]{212}$/);
   await expect(sign).toBeEnabled();
   await expect(sign).toBeFocused();
   await expect(page.locator('#hss-state')).toContainText('Leaf q 1 / 1024');
