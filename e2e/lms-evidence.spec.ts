@@ -174,7 +174,9 @@ test('deployment guidance bounds the browser evidence', async ({ page }) => {
   await expect(guidance).toContainText('durable, atomic leaf reservation');
   await expect(guidance).toContainText('Physical fault resistance requires evidence from the deployed device');
   const randomizer = page.locator('#randomizer-note');
-  await expect(randomizer).toContainText('RFC 8554 requires C to be unpredictable');
+  await expect(randomizer).toContainText('RFC 8554 requires C to be unpredictable when chosen');
+  await expect(randomizer).toContainText('The signature carries C so the verifier can recompute the message hash.');
+  await expect(page.locator('#forge-sig')).toHaveAccessibleName('Forged classroom signature preview');
   const scan = await new AxeBuilder({ page }).include('#implementation-protection-note').include('#randomizer-note')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);

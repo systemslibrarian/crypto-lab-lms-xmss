@@ -55,7 +55,8 @@ Walk the seven exhibits: generate LM-OTS and LMS keys, see the one-way Winternit
   [Wagner et al., §§5–6](https://opencryptology.org/2023/1572). The browser has
   no evidence of resistance to physical faults.
 - **LM-OTS randomizer C.** RFC 8554 §§4.5 and 7.1 require unpredictable
-  generation. The browser uses Web Crypto during ordinary signing. In
+  generation. The browser uses Web Crypto during ordinary signing. The
+  signature carries C so the verifier can recompute the message hash. In
   production the approved random source belongs inside the protected signer.
 - Key generation cost is non-trivial in pure TypeScript/Web Crypto for large trees.
 

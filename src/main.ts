@@ -165,7 +165,7 @@ function setupLayout(): void {
             <input id="q-override" type="number" min="0" max="1023" value="0" aria-describedby="lms-sign-status" />
             <button id="btn-q-override" class="warn">Set q Unsafely</button>
           </div>
-          <p class="muted" id="randomizer-note">In ordinary signing, the signer generates its message randomizer C using Web Crypto. RFC 8554 requires C to be unpredictable. An approved random source inside the protected signer is part of the production boundary.</p>
+          <p class="muted" id="randomizer-note">In ordinary signing, the signer generates its message randomizer C using Web Crypto. RFC 8554 requires C to be unpredictable when chosen. The signature carries C so the verifier can recompute the message hash. An approved random source inside the protected signer is part of the production boundary.</p>
           <div id="lms-sign-status" class="note" role="status" aria-live="polite"></div>
           <p id="lms-index-log" class="muted" role="status">No classroom index log has been written yet.</p>
           <div id="lms-signature" class="mono sig" role="status" aria-live="polite" aria-label="LMS signature preview"></div>
@@ -253,7 +253,7 @@ function setupLayout(): void {
             <div id="reach-chains" class="ots-chains compact" role="group" aria-label="Attacker reach per position after reuse"></div>
           </div>
           <div id="forge-verdict" class="verdict" role="status" aria-live="assertive"></div>
-          <div id="forge-sig" class="mono sig" role="status" aria-live="polite" aria-label="Forged signature bytes"></div>
+          <div id="forge-sig" class="mono sig" role="status" aria-live="polite" aria-label="Forged classroom signature preview"></div>
         </section>
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
@@ -1068,7 +1068,7 @@ async function handleForge(): Promise<void> {
       verdict.textContent = 'Unexpected: forged signature did not verify.';
       verdict.className = 'verdict warnish';
     }
-    sigBox.textContent = `${result.signature.length} bytes\n${bytesToHex(result.signature).slice(0, 220)}...`;
+    sigBox.textContent = signaturePreview(result.signature);
     if (progress) progress.textContent = 'Done';
   } catch (err) {
     if (revision !== forgeEvidenceRevision) return;
