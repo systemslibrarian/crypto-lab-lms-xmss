@@ -72,6 +72,7 @@ test('LM-OTS comparison shows digest and checksum depths without signing', async
       crypto.subtle.digest = digest;
       await new Promise<void>(resolve => {
         window.addEventListener('finish-replacement-key-request', () => resolve(), { once: true });
+        document.documentElement.dataset.replacementDigestPending = 'true';
       });
       throw new Error('Classroom test: replacement key unavailable');
     };
@@ -79,6 +80,7 @@ test('LM-OTS comparison shows digest and checksum depths without signing', async
   await page.getByRole('button', { name: 'Generate LMS Keypair' }).click();
   await expect(compare).toBeDisabled();
   await expect(panel.locator('.chain-row')).toHaveCount(0);
+  await expect(page.locator('html')).toHaveAttribute('data-replacement-digest-pending', 'true');
   await page.evaluate(() => window.dispatchEvent(new Event('finish-replacement-key-request')));
   await expect(page.locator('#lms-progress')).toHaveText('Key generation failed. Previous LMS keypair is still active.');
   await expect(compare).toBeEnabled();

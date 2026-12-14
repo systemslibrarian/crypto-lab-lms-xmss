@@ -151,6 +151,7 @@ test('LMS signing and its authentication path follow the current message', async
       crypto.subtle.digest = original;
       await new Promise<void>(resolve => {
         window.addEventListener('fail-lms-replacement-keygen', () => resolve(), { once: true });
+        document.documentElement.dataset.replacementDigestPending = 'true';
       });
       throw new Error('Classroom test: replacement LMS key generation failed');
     };
@@ -160,6 +161,7 @@ test('LMS signing and its authentication path follow the current message', async
   expect(await exportPreview.evaluate(field => (field as HTMLTextAreaElement).value === '')).toBe(true);
   await expect(status).toBeEmpty();
   await expect(path).toContainText('Sign a message in Exhibit 2');
+  await expect(page.locator('html')).toHaveAttribute('data-replacement-digest-pending', 'true');
   await page.evaluate(() => window.dispatchEvent(new Event('fail-lms-replacement-keygen')));
   await expect(page.locator('#lms-progress')).toHaveText('Key generation failed. Previous LMS keypair is still active.');
   await expect(exportButton).toBeEnabled();

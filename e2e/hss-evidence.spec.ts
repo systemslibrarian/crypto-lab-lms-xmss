@@ -45,6 +45,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
       crypto.subtle.digest = original;
       await new Promise<void>((resolve) => {
         window.addEventListener('fail-replacement-keygen', () => resolve(), { once: true });
+        document.documentElement.dataset.replacementDigestPending = 'true';
       });
       throw new Error('Classroom test: replacement generation failed');
     };
@@ -53,6 +54,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(page.locator('#hss-state')).toContainText('Counters will appear when it is ready');
   await page.getByRole('button', { name: 'Sign with HSS' }).click();
   await expect(result).toHaveText('Wait for the new HSS keypair.');
+  await expect(page.locator('html')).toHaveAttribute('data-replacement-digest-pending', 'true');
   await page.evaluate(() => window.dispatchEvent(new Event('fail-replacement-keygen')));
   await expect(page.locator('#hss-progress')).toHaveText('Key generation failed. Previous HSS keypair is still active.');
   await expect(result).toBeEmpty();
@@ -91,7 +93,11 @@ for (const scheme of ['LMS', 'HSS']) {
       };
       SubtleCrypto.prototype.digest = async () => {
         await new Promise<void>(resolve => {
-          document.addEventListener('fail-classroom-generation', () => resolve(), { once: true });
+          document.addEventListener('fail-classroom-generation', () => {
+            delete document.documentElement.dataset.classroomDigestPending;
+            resolve();
+          }, { once: true });
+          document.documentElement.dataset.classroomDigestPending = 'true';
         });
         throw new Error('Classroom key generation refused');
       };
@@ -110,6 +116,7 @@ for (const scheme of ['LMS', 'HSS']) {
     await page.evaluate(() => document.dispatchEvent(new Event('check-generation-calls')));
     await expect(page.locator('html')).toHaveAttribute('data-generation-calls', '1');
 
+    await expect(page.locator('html')).toHaveAttribute('data-classroom-digest-pending', 'true');
     await page.evaluate(() => document.dispatchEvent(new Event('fail-classroom-generation')));
     await expect(progress).toHaveText(`Key generation failed. No ${scheme} keypair is available.`);
     await expect(generate).toBeEnabled();
@@ -121,6 +128,7 @@ for (const scheme of ['LMS', 'HSS']) {
     const scan = await new AxeBuilder({ page }).include(`#btn-${scheme.toLowerCase()}-keygen`)
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
     expect(scan.violations).toEqual([]);
+    await expect(page.locator('html')).toHaveAttribute('data-classroom-digest-pending', 'true');
     await page.evaluate(() => document.dispatchEvent(new Event('fail-classroom-generation')));
     await expect(generate).toBeEnabled();
   });

@@ -20,9 +20,9 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          [[ "$(git rev-parse HEAD^)" = '2fe7f6e2a3f6e98730349df1093e3cfd8e102a02' ]]
+          [[ "$(git rev-parse HEAD^)" = 'e76b35bebeea941509bc45a1f38598153393dc5a' ]]
           source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = 'a26cad7c7ebed756cbc001bbb4ac8cfbd77222b5cd8d3a2b8712b13f5a707a89'
+          test "$source" = 'ab4bec04905d992b3e90bc281bf215b11a2f7deff5d4dfb34a1900fbd832b181'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24.24.0
@@ -36,6 +36,7 @@ jobs:
           npm run build
           npx playwright install --with-deps chromium
           npm run test:a11y -- e2e/keygen-progress.spec.ts e2e/ots-depths.spec.ts --workers=1
+          npm run test:a11y -- e2e/hss-evidence.spec.ts --workers=1 -g 'key generation preserves keyboard focus'
       - name: Verify the exact Pages artifact
         run: |
           set -euo pipefail
