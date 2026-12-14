@@ -138,7 +138,7 @@ function setupLayout(): void {
       <div class="grid">
         <section class="panel" id="exhibit-1" aria-labelledby="h2-ex1">
           <h2 id="h2-ex1">Exhibit 1: Merkle Tree of OTS Keys</h2>
-          <p class="muted">Generate LMS_SHA256_M32_H10 (1,024 signing slots) and inspect each leaf state. Run this first for the LMS exhibits. Exhibit 6 generates a separate HSS keypair.</p>
+          <p class="muted">Generate LMS_SHA256_M32_H10 (1,024 signing slots) and inspect each leaf state. Run this first for the LMS exhibits. Key generation may take several minutes. Exhibit 6 generates a separate HSS keypair.</p>
           <div class="controls">
             <button id="btn-lms-keygen">Generate LMS Keypair</button>
             <span id="lms-progress" class="mono" role="status" aria-live="polite" aria-label="LMS keygen progress">Idle</span>
@@ -259,7 +259,7 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
-          <p class="muted">The height-5 root has 32 slots for certifying child public keys. Each height-10 child has 1,024 message-signing slots. Together they allow up to 32,768 successful message signatures. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory. A production signer needs durable state for both levels.</p>
+          <p class="muted">The height-5 root has 32 slots for certifying child public keys. Each height-10 child has 1,024 message-signing slots. Together they allow up to 32,768 successful message signatures. Key generation may take several minutes. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory. A production signer needs durable state for both levels.</p>
           <p class="muted">Total remaining counts the unused slots in the active child and the capacity of children the root can still certify. A failed message-signing attempt can make one reserved message slot unavailable. A failed child certification that consumes a root slot can make 1,024 message slots unavailable at once.</p>
           <p class="muted">Predict the signature size before signing. This profile uses 4 bytes for the signed-key count (1), 1,292 for the root signature, 56 for the child public key and 1,452 for the child’s message signature. The result shows the total length and a short hex preview. <a href="https://www.rfc-editor.org/rfc/rfc8554.html#section-6.1">RFC 8554 §6.1</a> defines this order.</p>
           <div class="controls stacked">
@@ -720,13 +720,15 @@ async function handleLmsKeygen(): Promise<void> {
   if (exportPreview) exportPreview.value = '';
   btn?.setAttribute('aria-disabled', 'true');
   if (progress) {
-    progress.textContent = 'Generating 1024 leaves...';
+    progress.textContent = 'Generating 1,024 leaves. This may take several minutes.';
   }
 
   try {
     const result = await lmsKeygen((computed, total) => {
-      if (progress) {
-        progress.textContent = `Leafs ${computed}/${total}`;
+      if (progress && (computed === 1 || computed % 64 === 0 || computed === total)) {
+        progress.textContent = computed === total
+          ? `All ${total.toLocaleString()} leaves ready. Computing the Merkle root.`
+          : `Generated ${computed} of ${total.toLocaleString()} leaves.`;
       }
     });
 
@@ -1150,13 +1152,16 @@ async function handleHssKeygen(): Promise<void> {
   renderHssState();
   btn?.setAttribute('aria-disabled', 'true');
   if (progress) {
-    progress.textContent = 'Generating HSS trees...';
+    progress.textContent = 'Generating HSS trees. This may take several minutes.';
   }
 
   try {
+    let previousProgress = '';
     const result = await hssKeygen((stage, percent) => {
-      if (progress) {
-        progress.textContent = `${stage} ${Math.round(percent)}%`;
+      const next = `${stage} ${Math.round(percent)}%`;
+      if (progress && next !== previousProgress) {
+        progress.textContent = next;
+        previousProgress = next;
       }
     });
 

@@ -78,6 +78,10 @@ export async function lmsKeygen(
 
   const firstLeaf = 1 << h;
   for (let q = 0; q < maxQ; q += 1) {
+    if (onProgress && q % 4 === 0) {
+      // Let the classroom UI present progress and receive input during key generation.
+      await new Promise<void>(resolve => setTimeout(resolve, 0));
+    }
     const leafNode = firstLeaf + q;
     const { publicKey: otsPublicKey } = await lmotsKeygen(I, q, seed);
     treeNodes[leafNode] = await computeLeafHash(I, leafNode, otsPublicKey);

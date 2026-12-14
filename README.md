@@ -40,6 +40,8 @@ Use this demo when you need to:
 
 **[systemslibrarian.github.io/crypto-lab-lms-xmss](https://systemslibrarian.github.io/crypto-lab-lms-xmss/)**
 
+Key generation for the LMS and HSS exhibits may take several minutes. Wait for the key status to read **Ready** before using the new key.
+
 Walk the seven exhibits: generate LM-OTS and LMS keys, see the one-way Winternitz chains inside a single leaf, step through Merkle-authentication-path verification, build the two-level HSS hierarchy, and examine a configured index-reuse observation in Exhibit 5.
 
 ## What Can Go Wrong
