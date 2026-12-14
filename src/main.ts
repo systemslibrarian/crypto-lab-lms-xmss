@@ -1,5 +1,5 @@
 import './style.css';
-import { bytesToHex, concatBytes, randomBytes, textEncoder } from './bytes';
+import { bytesToHex, concatBytes, randomBytes, textEncoder, u32 } from './bytes';
 import {
   LMS_PARAMS,
   computeAuthPath,
@@ -189,6 +189,7 @@ function setupLayout(): void {
             needs a shallower depth. This panel computes depths for two example inputs without making signatures
             or consuming a signing index. See <a href="https://www.rfc-editor.org/rfc/rfc8554.html#section-4.5">RFC 8554 §4.5</a>.
           </p>
+          <p class="muted">Each comparison draws a fresh public randomizer C for A and B. Even identical message text can give different depths. Open the comparison inputs after a run to reproduce that exact result.</p>
           <div class="ots-legend mono" aria-hidden="true">
             <span class="ots-swatch known"></span> example depth A
             <span class="ots-swatch reach"></span> depths reachable by hashing forward from A
@@ -495,10 +496,29 @@ async function handleOtsDemo(): Promise<void> {
     for (const i of [LMOTS_PARAMS.p - 2, LMOTS_PARAMS.p - 1]) {
       rows.push(chainRowHtml(`checksum ${i - (LMOTS_PARAMS.p - 2) + 1}`, depthsA[i], depthsB[i]));
     }
+    const digestA = Uint8Array.from(depthsA.slice(0, LMOTS_PARAMS.n));
+    const digestB = Uint8Array.from(depthsB.slice(0, LMOTS_PARAMS.n));
+    const checksumA = Uint8Array.from(depthsA.slice(LMOTS_PARAMS.n));
+    const checksumB = Uint8Array.from(depthsB.slice(LMOTS_PARAMS.n));
     chains.innerHTML =
       `<p class="chain-caption mono">Green marks the depth for A. Blue marks the depth for B. A shallower blue marker means hashing forward from the green marker cannot reach that depth.</p>` +
       rows.join('') +
-      `<p class="chain-caption mono">Showing digest positions 0&ndash;${shown - 1} and both checksum positions.</p>`;
+      `<p class="chain-caption mono">Showing digest positions 0&ndash;${shown - 1} and both checksum positions.</p>
+      <details class="auth-hashes">
+        <summary>Read exact inputs and depths for this comparison</summary>
+        <p>Read the hex as bytes. For each message, compute SHA-256 of I, q, the message domain tag, C and the UTF-8 message bytes in that order. The 32 digest bytes are the first 32 depths. Sum 255 minus each digest byte and encode the sum as two big-endian bytes for the two checksum depths.</p>
+        <dl>
+          <dt>Tree identifier I</dt><dd><code id="ots-identifier">${bytesToHex(I)}</code></dd>
+          <dt>Comparison index q</dt><dd><code id="ots-index">${bytesToHex(u32(q))}</code></dd>
+          <dt>Message domain tag</dt><dd><code id="ots-domain">8181</code></dd>
+          <dt>Randomizer C for A</dt><dd><code id="ots-randomizer-a">${bytesToHex(Ca)}</code></dd>
+          <dt>Digest for A</dt><dd><code id="ots-digest-a">${bytesToHex(digestA)}</code></dd>
+          <dt>Checksum for A</dt><dd><code id="ots-checksum-a">${bytesToHex(checksumA)}</code></dd>
+          <dt>Randomizer C for B</dt><dd><code id="ots-randomizer-b">${bytesToHex(Cb)}</code></dd>
+          <dt>Digest for B</dt><dd><code id="ots-digest-b">${bytesToHex(digestB)}</code></dd>
+          <dt>Checksum for B</dt><dd><code id="ots-checksum-b">${bytesToHex(checksumB)}</code></dd>
+        </dl>
+      </details>`;
     note.textContent = `For these randomized inputs, B requires a shallower depth at ${blocked} of ${LMOTS_PARAMS.p} positions. This comparison illustrates the checksum’s role in the chain-forward model. It checks depths only and gives no assurance about implementation faults.`;
     note.className = 'note';
   } catch (err) {
