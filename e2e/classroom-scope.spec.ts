@@ -6,7 +6,8 @@ for (const width of [380, 1200]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('.');
     const introduction = page.getByRole('region', { name: 'How to read this demo' });
-    await expect(introduction).toContainText('each key to sign at most one message');
+    await expect(introduction).toContainText('key can be used for at most one signing operation');
+    await expect(introduction).toContainText('Signing the same message again also requires a fresh index');
     await expect(introduction).toContainText('Any reuse violates the single-use requirement');
     await expect(introduction).toContainText('multiple signatures from one reused index');
     await expect(introduction).toContainText('configured sample count and search budget');

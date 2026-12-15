@@ -113,13 +113,14 @@ function setupLayout(): void {
         </div>
         <aside class="cl-hero-why" aria-label="Why it matters">
           <span class="cl-hero-why-label">WHY IT MATTERS</span>
-          <p class="cl-hero-why-text">Each LM-OTS key is allocated to one message. Reusing its index violates that requirement and may allow forgery. Firmware signers must keep allocation state across restarts.</p>
+          <p class="cl-hero-why-text">Each LM-OTS key is allocated to a single signing operation. Reusing its index violates that requirement and may allow forgery. Firmware signers must keep allocation state across restarts.</p>
         </aside>
       </header>
 
       <section class="framing" aria-label="How to read this demo">
         <p class="framing-lead">
-          A <strong>one-time signature (OTS)</strong> scheme allows each key to sign at most one message.
+          A <strong>one-time signature (OTS)</strong> key can be used for at most one signing operation.
+          Signing the same message again also requires a fresh index.
           This scheme packs 1,024 one-time leaves into a Merkle tree, giving one public key up to 1,024 signatures. A failed signing attempt can consume a leaf.
           <strong>Any reuse violates the single-use requirement.</strong>
           Exhibit 5 uses multiple signatures from one reused index. Its outcome applies to the configured sample count and search budget.
