@@ -9,7 +9,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(page.getByRole('button', { name: 'Generate HSS Keypair' })).toBeVisible();
   await page.getByRole('button', { name: 'Generate HSS Keypair' }).click();
   await expect(page.locator('#hss-progress')).toHaveText('Ready', { timeout: 220_000 });
-  await page.locator('#hss-message').fill('Library firmware notice');
+  await page.locator('#hss-message').fill('Library firmware\nnotice');
   const sign = page.getByRole('button', { name: 'Sign with HSS' });
   await page.evaluate(() => {
     const original = crypto.subtle.digest.bind(crypto.subtle);
@@ -133,3 +133,17 @@ for (const scheme of ['LMS', 'HSS']) {
     await expect(generate).toBeEnabled();
   });
 }
+
+test('the LMS and HSS signing inputs preserve the displayed UTF-8 message', async ({ page }) => {
+  await page.goto('.');
+  for (const id of ['lms', 'hss']) {
+    const field = page.locator(`#${id}-message`);
+    await field.fill('A\nB');
+    await expect(field).toHaveValue('A\nB');
+    await expect(field).toHaveAccessibleDescription(/UTF-8.*line feed/);
+    const bytes = await field.evaluate((el: HTMLTextAreaElement) => Array.from(new TextEncoder().encode(el.value)));
+    expect(bytes).toEqual([0x41, 0x0a, 0x42]);
+    await field.fill('AB');
+    await expect(field).toHaveValue('AB');
+  }
+});

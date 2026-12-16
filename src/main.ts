@@ -157,7 +157,8 @@ function setupLayout(): void {
           <p class="muted">The signer reserves the current leaf in memory before signing. The used-index log in localStorage is a classroom aid. For signing modules covered by <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37">NIST SP 800-208</a>, the new index must be stored in nonvolatile memory before the module exports a signature or accepts another signing request. Both buttons sign the message currently in the field.</p>
           <div class="controls stacked">
             <label for="lms-message">Message</label>
-            <input id="lms-message" value="Firmware v2.3.1 release" aria-describedby="lms-sign-status" />
+            <textarea id="lms-message" rows="2" aria-describedby="lms-message-format lms-sign-status">Firmware v2.3.1 release</textarea>
+            <p id="lms-message-format" class="muted">The signer uses the displayed UTF-8 text, including spaces and line breaks. Each line break is a line feed (LF).</p>
             <div class="row">
               <button id="btn-lms-sign">Sign Message</button>
               <button id="btn-lms-sign-again">Sign Again</button>
@@ -267,7 +268,8 @@ function setupLayout(): void {
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
             <label for="hss-message">Message</label>
-            <input id="hss-message" value="Signed boot manifest" aria-describedby="hss-sig" />
+            <textarea id="hss-message" rows="2" aria-describedby="hss-message-format hss-sig">Signed boot manifest</textarea>
+            <p id="hss-message-format" class="muted">The signer uses the displayed UTF-8 text, including spaces and line breaks. Each line break is a line feed (LF).</p>
             <button id="btn-hss-sign">Sign with HSS</button>
           </div>
           <div id="hss-state" class="kv" aria-live="polite"></div>
@@ -770,7 +772,7 @@ async function handleLmsSign(): Promise<void> {
   if (lmsSigning) return;
   const status = document.querySelector<HTMLDivElement>('#lms-sign-status');
   const sigBox = document.querySelector<HTMLDivElement>('#lms-signature');
-  const input = document.querySelector<HTMLInputElement>('#lms-message');
+  const input = document.querySelector<HTMLTextAreaElement>('#lms-message');
   const btnSign = document.querySelector<HTMLButtonElement>('#btn-lms-sign');
   const btnAgain = document.querySelector<HTMLButtonElement>('#btn-lms-sign-again');
   if (!status || !sigBox || !input) {
@@ -1188,7 +1190,7 @@ async function handleHssKeygen(): Promise<void> {
 
 async function handleHssSign(): Promise<void> {
   if (hssSigning) return;
-  const input = document.querySelector<HTMLInputElement>('#hss-message');
+  const input = document.querySelector<HTMLTextAreaElement>('#hss-message');
   const box = document.querySelector<HTMLDivElement>('#hss-sig');
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-sign');
   if (hssKeyGenerating) {
