@@ -278,7 +278,6 @@ function setupLayout(): void {
 
         <section class="panel" id="exhibit-5" aria-labelledby="h2-ex5">
           <h2 id="h2-ex5">Exhibit 7: When Stateful Signatures Win</h2>
-          <p><a href="https://systemslibrarian.github.io/crypto-lab-lms-ledger/#ots-size-research">LMS Ledger’s signature size note</a> explains why the December 2026 lower bound for a class of one-time signatures does not set a minimum byte count for a complete LMS, XMSS or SLH-DSA signature.</p>
 <aside id="hash-research-note" role="note">
   <h3>Hash construction and aggregate use: research note (26 October 2026)</h3>
   <p>Reliable state is necessary, but does not by itself establish security. Select the exact hash variant and parameter set; account for message length and format, aggregate signature counts across keys, and the resulting hash-block and hash-call budgets. Correct randomizers, domain separation and implementation also matter.</p>
@@ -293,6 +292,7 @@ function setupLayout(): void {
               <li><strong>If no:</strong> Evaluate stateless ML-DSA or SLH-DSA under the applicable policy and implementation requirements.</li>
             </ul>
             <p><a href="https://csrc.nist.gov/pubs/sp/800/208/final">NIST SP 800-208</a>, §8.1, requires a conforming stateful signer to store the advanced leaf index in nonvolatile storage before releasing the signature or accepting another signing request.</p>
+            <p><a href="https://systemslibrarian.github.io/crypto-lab-lms-ledger/#ots-size-research">LMS Ledger’s signature size note</a> explains why the December 2026 lower bound for a class of one-time signatures does not set a minimum byte count for a complete LMS, XMSS or SLH-DSA signature.</p>
           </section>
           <ul class="bullets">
             <li>Best fit: firmware, boot chains, root code-signing ceremonies, HSM-bound flows.</li>
