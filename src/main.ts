@@ -191,7 +191,7 @@ function setupLayout(): void {
             needs a shallower depth. This panel computes depths for two example inputs without making signatures
             or consuming a signing index. See <a href="https://www.rfc-editor.org/rfc/rfc8554.html#section-4.5">RFC 8554 §4.5</a>.
           </p>
-          <p class="muted">Each comparison draws a fresh public randomizer C for A and B. Even identical message text can give different depths. Open the comparison inputs after a run to reproduce that exact result.</p>
+          <p class="muted">The comparison hashes UTF-8 text, including line breaks represented as LF in these fields. Each comparison draws a fresh public randomizer C for A and B. Even identical message text can give different depths. Open the comparison inputs after a run to reproduce that exact result.</p>
           <div class="ots-legend mono" aria-hidden="true">
             <span class="ots-swatch known"></span> example depth A
             <span class="ots-swatch reach"></span> depths reachable by hashing forward from A
@@ -199,9 +199,9 @@ function setupLayout(): void {
           </div>
           <div class="controls stacked">
             <label for="ots-msg-a">Example message A</label>
-            <input id="ots-msg-a" value="firmware v2.3.1" aria-describedby="ots-note" />
+            <textarea id="ots-msg-a" rows="2" aria-describedby="ots-note">firmware v2.3.1</textarea>
             <label for="ots-msg-b">Example message B</label>
-            <input id="ots-msg-b" value="firmware v2.3.2" aria-describedby="ots-note" />
+            <textarea id="ots-msg-b" rows="2" aria-describedby="ots-note">firmware v2.3.2</textarea>
             <button id="btn-ots-demo">Compare chain depths</button>
           </div>
           <div id="ots-note" class="note" role="status" aria-live="polite">Generate the LMS key in Exhibit 1, then run this to see real chain depths for these messages.</div>
@@ -460,8 +460,8 @@ function retireOtsComparison(): void {
 async function handleOtsDemo(): Promise<void> {
   const note = document.querySelector<HTMLDivElement>('#ots-note');
   const chains = document.querySelector<HTMLDivElement>('#ots-chains');
-  const inputA = document.querySelector<HTMLInputElement>('#ots-msg-a');
-  const inputB = document.querySelector<HTMLInputElement>('#ots-msg-b');
+  const inputA = document.querySelector<HTMLTextAreaElement>('#ots-msg-a');
+  const inputB = document.querySelector<HTMLTextAreaElement>('#ots-msg-b');
   const btn = document.querySelector<HTMLButtonElement>('#btn-ots-demo');
   if (!note || !chains || !inputA || !inputB || lmsKeyGenerating || otsComparing) return;
 

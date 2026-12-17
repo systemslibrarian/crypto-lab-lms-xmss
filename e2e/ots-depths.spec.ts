@@ -29,9 +29,11 @@ test('LM-OTS comparison shows digest and checksum depths without signing', async
   await disclosure.press('Enter');
   await expect(panel.locator('#ots-identifier')).toBeVisible();
   const firstRandomizer = await panel.locator('#ots-randomizer-a').innerText();
-  const message = 'Library firmware notice é';
+  const message = 'Library firmware notice\nUpdate é';
   await panel.locator('#ots-msg-a').fill(message);
   await panel.locator('#ots-msg-b').fill(message);
+  await expect(panel.locator('#ots-msg-a')).toHaveValue(message);
+  await expect(panel.locator('#ots-msg-b')).toHaveValue(message);
   await expect(panel.locator('.chain-row')).toHaveCount(0);
   await expect(disclosure).toHaveCount(0);
   await compare.click();
