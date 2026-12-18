@@ -18,6 +18,11 @@ for (const width of [380, 1200]) {
     await expect(reuse.getByText(/selected sample count and the trial/)).toBeVisible();
     await expect(reuse.getByText(/no assurance that reuse is safe/)).toBeVisible();
     await expect(reuse.locator('#forge-verdict')).toBeEmpty();
+    const hss = page.getByRole('region', { name: 'Exhibit 6: HSS Hierarchy' });
+    await expect(hss).toContainText('The root signs each child public key once.');
+    await expect(hss).toContainText('Carrying an existing certificate uses no additional root leaf.');
+    await expect(hss.getByRole('link', { name: 'NIST SP 800-208 §8.1, note 9' }))
+      .toHaveAttribute('href', /NIST\.SP\.800-208\.pdf#page=37$/);
     await expect(page.getByRole('status', { name: 'HSS signature result' })).toBeEmpty();
     const choice = page.getByRole('region', { name: 'Choosing a post-quantum signature scheme' });
     await expect(choice).toContainText('prevent its reuse after a crash or restore');
@@ -31,7 +36,7 @@ for (const width of [380, 1200]) {
       .include('.framing')
       .include('.decision')
       .include('#exhibit-forgery')
-      .include('#hss-state')
+      .include('#exhibit-4')
       .include('#hss-progress')
       .include('#hss-sig')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])

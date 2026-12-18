@@ -1,4 +1,4 @@
-import { hexToBytes, textEncoder } from '../bytes';
+import { bytesEqual, hexToBytes, textEncoder } from '../bytes';
 import { hssKeygen, hssSign, hssSignaturesRemaining, hssVerify } from '../hss';
 import {
   TC1_MESSAGE_HEX,
@@ -119,6 +119,17 @@ async function run(): Promise<void> {
   const signatures = await Promise.all(messages.map((msg) => hssSign(msg, small.privateKey)));
   for (const [i, signature] of signatures.entries()) {
     assert(await hssVerify(messages[i], signature, small.publicKey), `Small HSS signature ${i} failed`);
+  }
+  // Skip Nspk and compare the stored root-signature field across messages and rollover.
+  const certificateSignatureLength = small.privateKey.rootSignatureOfLeaf.length;
+  const rootSignature = (signature: Uint8Array): Uint8Array =>
+    signature.subarray(4, 4 + certificateSignatureLength);
+  const firstCertificate = rootSignature(signatures[0]);
+  const secondCertificate = rootSignature(signatures[32]);
+  assert(!bytesEqual(firstCertificate, secondCertificate), 'Rollover must attach a different root signature');
+  for (const [index, signature] of signatures.entries()) {
+    const expected = index < 32 ? firstCertificate : secondCertificate;
+    assert(bytesEqual(rootSignature(signature), expected), 'Messages from one child must carry its saved root signature');
   }
   assert(small.privateKey.levelUsed === 1, 'Exactly one child rollover is needed');
   assert(small.privateKey.rootLMSKey.q === 2, 'Root must certify one child per tree');
