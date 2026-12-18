@@ -5,6 +5,9 @@ for (const width of [380, 1200]) {
   test(`HSS, reuse and deployment guidance is visible and accessible at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('.');
+    await expect(page.locator('meta[property="og:description"]')).toHaveAttribute(
+      'content', /can enable forgery.*finite search budget/,
+    );
     const introduction = page.getByRole('region', { name: 'How to read this demo' });
     await expect(introduction).toContainText('key can be used for at most one signing operation');
     await expect(introduction).toContainText('Signing the same message again also requires a fresh index');
