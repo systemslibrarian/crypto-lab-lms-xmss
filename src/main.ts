@@ -170,7 +170,7 @@ function setupLayout(): void {
           <p class="muted" id="randomizer-note">In ordinary signing, the signer generates its message randomizer C using Web Crypto. RFC 8554 requires C to be unpredictable when chosen. The signature carries C so the verifier can recompute the message hash. An approved random source inside the protected signer is part of the production boundary.</p>
           <div id="lms-sign-status" class="note" role="status" aria-live="polite"></div>
           <p id="lms-index-log" class="muted" role="status">No classroom index log has been written yet.</p>
-          <div id="lms-signature" class="mono sig" role="status" aria-live="polite" aria-label="LMS signature preview"></div>
+          <div id="lms-signature" class="mono sig"></div>
           <div class="danger">
             <h3>Danger Zone</h3>
             <p>Exported state can be cloned or rolled back. Exhibit 5 makes that failure concrete: it burns the live signer&rsquo;s next leaf, then stages stale copies that reuse that same leaf.</p>
@@ -269,12 +269,13 @@ function setupLayout(): void {
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
             <label for="hss-message">Message</label>
-            <textarea id="hss-message" rows="2" aria-describedby="hss-message-format hss-sig">Signed boot manifest</textarea>
+            <textarea id="hss-message" rows="2" aria-describedby="hss-message-format hss-sign-status">Signed boot manifest</textarea>
             <p id="hss-message-format" class="muted">The signer uses the displayed UTF-8 text, including spaces and line breaks. Each line break is a line feed (LF).</p>
             <button id="btn-hss-sign">Sign with HSS</button>
           </div>
           <div id="hss-state" class="kv" aria-live="polite"></div>
-          <div id="hss-sig" class="mono sig" role="status" aria-live="polite" aria-label="HSS signature result"></div>
+          <div id="hss-sign-status" class="note" role="status" aria-label="HSS signature result"></div>
+          <div id="hss-sig" class="mono sig"></div>
         </section>
 
         <section class="panel" id="exhibit-5" aria-labelledby="h2-ex5">
@@ -1153,7 +1154,9 @@ function renderHssState(): void {
 
 function retireHssEvidence(): void {
   hssEvidenceRevision += 1;
+  const status = document.querySelector<HTMLDivElement>('#hss-sign-status');
   const result = document.querySelector<HTMLDivElement>('#hss-sig');
+  if (status) status.textContent = '';
   if (result) result.textContent = '';
 }
 
@@ -1208,15 +1211,15 @@ async function handleHssSign(): Promise<void> {
   if (hssSigning) return;
   const input = document.querySelector<HTMLTextAreaElement>('#hss-message');
   const box = document.querySelector<HTMLDivElement>('#hss-sig');
+  const status = document.querySelector<HTMLDivElement>('#hss-sign-status');
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-sign');
+  if (!input || !box || !status) return;
   if (hssKeyGenerating) {
-    if (box) box.textContent = 'Wait for the new HSS keypair.';
+    status.textContent = 'Wait for the new HSS keypair.';
     return;
   }
-  if (!input || !box || !hssPrivateKey || !hssPublicKey) {
-    if (box) {
-      box.textContent = 'Generate HSS keypair first.';
-    }
+  if (!hssPrivateKey || !hssPublicKey) {
+    status.textContent = 'Generate HSS keypair first.';
     return;
   }
 
@@ -1227,7 +1230,7 @@ async function handleHssSign(): Promise<void> {
   const startingSlots = hssSignaturesRemaining(privateKey);
   hssSigning = true;
   btn?.setAttribute('aria-disabled', 'true');
-  box.textContent = 'Signing the displayed message.';
+  status.textContent = 'Signing the displayed message.';
   try {
     const msg = textEncoder.encode(input.value);
     const signature = await hssSign(msg, privateKey);
@@ -1235,10 +1238,11 @@ async function handleHssSign(): Promise<void> {
 
     if (revision !== hssEvidenceRevision) return;
     if (!ok) {
-      box.textContent = 'Verification failed. No signature is shown. This leaf is still consumed.';
+      status.textContent = 'Verification failed. No signature is shown. This leaf is still consumed.';
       return;
     }
-    box.textContent = `verify=valid\n${signaturePreview(signature)}`;
+    box.textContent = signaturePreview(signature);
+    status.textContent = 'Signature generated and verified for the current message.';
   } catch (err) {
     if (revision !== hssEvidenceRevision) return;
     const remaining = hssSignaturesRemaining(privateKey);
@@ -1249,7 +1253,7 @@ async function handleHssSign(): Promise<void> {
     const next = remaining > 0
       ? 'Sign again with the next available slot.'
       : 'Generate a new HSS keypair.';
-    box.textContent = `Signing stopped. No signature is shown. ${tally} ${next}`;
+    status.textContent = `Signing stopped. No signature is shown. ${tally} ${next}`;
     console.error(err);
   } finally {
     hssSigning = false;

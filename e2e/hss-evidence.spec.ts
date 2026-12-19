@@ -25,15 +25,22 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await page.keyboard.press('Enter');
   await page.evaluate(() => window.dispatchEvent(new Event('complete-classroom-signing')));
   const result = page.getByRole('status', { name: 'HSS signature result' });
-  await expect(result).toHaveText(/^verify=valid\s+2804 bytes total\s+First 110 bytes in hex: 00000001[0-9a-f]{212}$/);
+  const preview = page.locator('#hss-sig');
+  const message = page.locator('#hss-message');
+  await expect(result).toHaveText('Signature generated and verified for the current message.');
+  await expect(preview).toHaveText(/^2804 bytes total\s+First 110 bytes in hex: 00000001[0-9a-f]{212}$/);
+  await expect(message).toHaveAccessibleDescription(/UTF-8.*Signature generated and verified for the current message\.$/);
+  expect(await preview.getAttribute('role')).toBeNull();
   await expect(sign).toBeEnabled();
   await expect(sign).toBeFocused();
   await expect(page.locator('#hss-state')).toContainText('Leaf q 1 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Message slots unavailable 1');
-  await page.locator('#hss-message').fill('Revised library firmware notice');
+  await message.fill('Revised library firmware notice');
   await expect(result).toBeEmpty();
+  await expect(preview).toBeEmpty();
   const scan = await new AxeBuilder({ page })
     .include('#hss-sig')
+    .include('#hss-sign-status')
     .include('#hss-message')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
@@ -74,7 +81,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(page.locator('#hss-state')).toContainText('Total remaining 32766');
 
   await page.getByRole('button', { name: 'Sign with HSS' }).click();
-  await expect(result).toContainText('verify=valid');
+  await expect(result).toHaveText('Signature generated and verified for the current message.');
   await expect(page.locator('#hss-state')).toContainText('Leaf q 3 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Total remaining 32765');
 });
