@@ -68,7 +68,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
     };
   });
   await page.getByRole('button', { name: 'Sign with HSS' }).click();
-  await expect(result).toHaveText('Classroom test: signing operation failed after reservation');
+  await expect(result).toHaveText('Signing stopped. No signature is shown. 1 message slot became unavailable. Sign again with the next available slot.');
   await expect(page.locator('#hss-state')).toContainText('Message slots unavailable 2');
   await expect(page.locator('#hss-state')).toContainText('Leaf q 2 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Total remaining 32766');

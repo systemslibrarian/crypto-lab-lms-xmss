@@ -1215,6 +1215,7 @@ async function handleHssSign(): Promise<void> {
   const revision = hssEvidenceRevision;
   const privateKey = hssPrivateKey;
   const publicKey = hssPublicKey;
+  const startingSlots = hssSignaturesRemaining(privateKey);
   hssSigning = true;
   btn?.setAttribute('aria-disabled', 'true');
   box.textContent = 'Signing the displayed message.';
@@ -1231,7 +1232,15 @@ async function handleHssSign(): Promise<void> {
     box.textContent = `verify=valid\n${signaturePreview(signature)}`;
   } catch (err) {
     if (revision !== hssEvidenceRevision) return;
-    box.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
+    const remaining = hssSignaturesRemaining(privateKey);
+    const unavailable = startingSlots - remaining;
+    const tally = unavailable === 1
+      ? '1 message slot became unavailable.'
+      : `${unavailable} message slots became unavailable.`;
+    const next = remaining > 0
+      ? 'Sign again with the next available slot.'
+      : 'Generate a new HSS keypair.';
+    box.textContent = `Signing stopped. No signature is shown. ${tally} ${next}`;
     console.error(err);
   } finally {
     hssSigning = false;
