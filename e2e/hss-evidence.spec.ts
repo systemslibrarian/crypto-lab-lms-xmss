@@ -29,7 +29,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   const message = page.locator('#hss-message');
   await expect(result).toHaveText('Signature generated and verified for the current message.');
   await expect(preview).toHaveText(/^2804 bytes total\s+First 110 bytes in hex: 00000001[0-9a-f]{212}$/);
-  await expect(message).toHaveAccessibleDescription(/UTF-8.*Signature generated and verified for the current message\.$/);
+  await expect(message).toHaveAccessibleDescription(/UTF-8.*line feed \(LF\)\.$/);
   expect(await preview.getAttribute('role')).toBeNull();
   await expect(sign).toBeEnabled();
   await expect(sign).toBeFocused();

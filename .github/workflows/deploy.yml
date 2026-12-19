@@ -20,9 +20,9 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$GITHUB_EVENT_NAME" == push && "$GITHUB_REF" == refs/heads/main && "$GITHUB_RUN_ATTEMPT" == 1 ]]
-          [[ "$(git rev-parse HEAD^)" = '2550959269ad249c37f43ea97358f2810dec5322' ]]
+          [[ "$(git rev-parse HEAD^)" = '1e50dc49329b605466245801bd0c22083434aa6a' ]]
           source=$(git ls-tree -r HEAD | awk -F '\t' '$2 != ".github/workflows/deploy.yml"' | sha256sum | cut -d ' ' -f 1)
-          test "$source" = 'd0843da7a4c4abc9e4d39407516e8b8af1a4d1e14688ce833aa54e80c45827a8'
+          test "$source" = '956da44aa2ceb83273076f3cf56832214652128ed63e03c26ca39b543f139251'
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: 24.24.0
@@ -41,10 +41,10 @@ jobs:
           expected=$(mktemp)
           cat > "$expected" <<'SHA256'
           0bc0fcd969ad0b80139d989dcf104fc5d8ab93a50bcab180285662c304cb6516  dist/assets/index-CSl19tma.css
-          7770e489d3be8255a9d8b00dc28ac23ca9e2c662c5874b3a5426229fec606340  dist/assets/index-D8IuJxoj.js
+          0a75ee638a761d84de8fd6d69e5caee8f59013a286d666ed7e30e6efe331cb00  dist/assets/index-DMu8FKVv.js
           61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  dist/favicon.svg
           b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  dist/icons.svg
-          b0d9e7ec276b1c4bf1ed1f7b7b2b499e3f891acf84ff56ae61da0f242c03b499  dist/index.html
+          df890f5708b9807c659ed7afa92f567ec5aa1615ed4d30d335e3b2856722750f  dist/index.html
           SHA256
           find dist -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum | diff -u "$expected" -
           jq -n --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" '{sha:$sha,run:$run}' > dist/deployment.json

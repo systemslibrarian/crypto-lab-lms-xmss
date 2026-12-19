@@ -269,7 +269,7 @@ function setupLayout(): void {
             <button id="btn-hss-keygen">Generate HSS Keypair</button>
             <span id="hss-progress" class="mono" role="status" aria-live="polite" aria-label="HSS keygen progress">Idle</span>
             <label for="hss-message">Message</label>
-            <textarea id="hss-message" rows="2" aria-describedby="hss-message-format hss-sign-status">Signed boot manifest</textarea>
+            <textarea id="hss-message" rows="2" aria-describedby="hss-message-format">Signed boot manifest</textarea>
             <p id="hss-message-format" class="muted">The signer uses the displayed UTF-8 text, including spaces and line breaks. Each line break is a line feed (LF).</p>
             <button id="btn-hss-sign">Sign with HSS</button>
           </div>
