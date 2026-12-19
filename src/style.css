@@ -288,6 +288,10 @@ button.warn {
   color: var(--red);
 }
 
+#lms-sign-status.critical {
+  color: #ff597e;
+}
+
 .leaf-grid {
   margin-top: 10px;
   display: grid;

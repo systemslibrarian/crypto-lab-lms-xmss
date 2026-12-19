@@ -136,7 +136,9 @@ test('LMS signing and its authentication path follow the current message', async
     };
   });
   await page.getByRole('button', { name: 'Sign Again', exact: true }).click();
-  await expect(status).toHaveText('Classroom test: signing failed after reserving a leaf');
+  await expect(status).toHaveText(
+    'Signing stopped. No signature is shown. 1 message slot became unavailable. Sign again with the next available slot.',
+  );
   await expect(page.locator('#lms-pk')).toContainText('Slots at or above q 1021 / 1024');
   await expect(meter).toHaveAttribute('aria-valuenow', '3');
   await expect(meter).toHaveAttribute('aria-valuetext', 'Next index 3 of 1024 slots');
@@ -182,4 +184,43 @@ test('deployment guidance bounds the browser evidence', async ({ page }) => {
   const scan = await new AxeBuilder({ page }).include('#implementation-protection-note').include('#randomizer-note')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
+});
+
+test('an interrupted ordinary LMS signature identifies the reserved slot and allows retry', async ({ page }) => {
+  test.setTimeout(250_000);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('.');
+  await page.locator('#btn-lms-keygen').press('Enter');
+  await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
+  const sign = page.getByRole('button', { name: 'Sign Message', exact: true });
+  const status = page.locator('#lms-sign-status');
+  const preview = page.locator('#lms-signature');
+  const meter = page.getByRole('progressbar', { name: 'Signing index progress' });
+
+  await sign.press('Enter');
+  await expect(status).toContainText('Signed with q=0. Verify=valid.');
+  await expect(preview).toContainText('1452 bytes total');
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest;
+    crypto.subtle.digest = async () => {
+      crypto.subtle.digest = digest;
+      throw new Error('Classroom digest interrupted');
+    };
+  });
+  await sign.press('Enter');
+  await expect(status).toHaveText(
+    'Signing stopped. No signature is shown. 1 message slot became unavailable. Sign again with the next available slot.',
+  );
+  await expect(status).toHaveAttribute('role', 'status');
+  await expect(preview).toBeEmpty();
+  await expect(meter).toHaveAttribute('aria-valuenow', '2');
+  await expect(sign).toBeFocused();
+  const scan = await new AxeBuilder({ page }).include('#lms-sign-status')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await sign.press('Enter');
+  await expect(status).toContainText('Signed with q=2. Verify=valid. Remaining=1021.');
+  await expect(meter).toHaveAttribute('aria-valuenow', '3');
+  await checkPublicMerklePath(page.locator('#auth-steps'), 2);
 });

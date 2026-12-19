@@ -815,6 +815,7 @@ async function handleLmsSign(): Promise<void> {
     return;
   }
 
+  const startingSlots = signaturesRemaining(privateKey);
   lmsSigning = true;
   updateLmsSigningControls();
   status.textContent = 'Signing the displayed message.';
@@ -824,7 +825,7 @@ async function handleLmsSign(): Promise<void> {
     const ok = await lmsVerify(msgBytes, signature, publicKey);
     if (revision !== lmsEvidenceRevision) return;
     if (!ok) {
-      status.textContent = 'Verification failed. This leaf is still consumed.';
+      status.textContent = 'Verification failed. No signature is shown. This leaf is still consumed.';
       status.className = 'note critical';
       return;
     }
@@ -833,9 +834,17 @@ async function handleLmsSign(): Promise<void> {
     sigBox.textContent = signaturePreview(signature);
     status.textContent = `Signed with q=${qUsed}. Verify=valid. Remaining=${remainingSignatures}.`;
     status.className = 'note ok';
-  } catch (err) {
+  } catch {
     if (revision !== lmsEvidenceRevision) return;
-    status.textContent = err instanceof Error ? err.message : 'Unknown signing error.';
+    const remaining = signaturesRemaining(privateKey);
+    const unavailable = startingSlots - remaining;
+    const tally = unavailable === 1
+      ? '1 message slot became unavailable.'
+      : `${unavailable} message slots became unavailable.`;
+    const next = remaining > 0
+      ? 'Sign again with the next available slot.'
+      : 'Generate a new LMS keypair.';
+    status.textContent = `Signing stopped. No signature is shown. ${tally} ${next}`;
     status.className = 'note critical';
   } finally {
     lmsSigning = false;
