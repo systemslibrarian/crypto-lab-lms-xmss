@@ -29,6 +29,16 @@ for (const scheme of ['LMS', 'HSS'] as const) {
     await expect(button).toHaveAttribute('aria-disabled', 'true');
     await expect(button).toBeFocused();
     await expect(status).toContainText(/Generating/i);
+    const signingControls = page.locator('#btn-lms-sign, #btn-lms-sign-again');
+    if (scheme === 'LMS') {
+      for (const control of await signingControls.all()) {
+        await expect(control).toHaveAttribute('aria-disabled', 'true');
+        await control.press('Enter');
+        await expect(page.locator('#lms-sign-status')).toHaveText('Wait for the new LMS keypair.');
+        await expect(page.locator('#lms-signature')).toBeEmpty();
+      }
+      await button.focus();
+    }
     const scope = scheme === 'LMS' ? '#exhibit-1' : '#exhibit-4';
     await expect(page.locator(scope).getByText('Key generation may take several minutes.', { exact: false })).toBeVisible();
     const axe = await new AxeBuilder({ page }).include(scope)
@@ -38,5 +48,10 @@ for (const scheme of ['LMS', 'HSS'] as const) {
     await expect(status).toHaveText(`Key generation failed. No ${scheme} keypair is available.`);
     await expect(page.locator(`#btn-${lower}-keygen`)).toBeEnabled();
     await expect(button).toBeFocused();
+    if (scheme === 'LMS') {
+      for (const control of await signingControls.all()) {
+        await expect(control).toBeEnabled();
+      }
+    }
   });
 }

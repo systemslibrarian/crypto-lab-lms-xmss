@@ -710,6 +710,13 @@ function retireLmsEvidence(): void {
   renderAuthPathDetails();
 }
 
+function updateLmsSigningControls(): void {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('#btn-lms-sign, #btn-lms-sign-again')) {
+    if (lmsKeyGenerating || lmsSigning) button.setAttribute('aria-disabled', 'true');
+    else button.removeAttribute('aria-disabled');
+  }
+}
+
 async function handleLmsKeygen(): Promise<void> {
   if (lmsKeyGenerating) return;
   const btn = document.querySelector<HTMLButtonElement>('#btn-lms-keygen');
@@ -717,6 +724,7 @@ async function handleLmsKeygen(): Promise<void> {
   const exportButton = document.querySelector<HTMLButtonElement>('#btn-export-state');
   const exportPreview = document.querySelector<HTMLTextAreaElement>('#export-box');
   lmsKeyGenerating = true;
+  updateLmsSigningControls();
   retireForgeEvidence();
   updatePrerequisiteGates();
   retireLmsEvidence();
@@ -764,6 +772,7 @@ async function handleLmsKeygen(): Promise<void> {
     console.error(err);
   } finally {
     lmsKeyGenerating = false;
+    updateLmsSigningControls();
     updatePrerequisiteGates();
     if (exportButton) exportButton.disabled = !lmsPrivateKey;
     btn?.removeAttribute('aria-disabled');
@@ -775,8 +784,6 @@ async function handleLmsSign(): Promise<void> {
   const status = document.querySelector<HTMLDivElement>('#lms-sign-status');
   const sigBox = document.querySelector<HTMLDivElement>('#lms-signature');
   const input = document.querySelector<HTMLTextAreaElement>('#lms-message');
-  const btnSign = document.querySelector<HTMLButtonElement>('#btn-lms-sign');
-  const btnAgain = document.querySelector<HTMLButtonElement>('#btn-lms-sign-again');
   if (!status || !sigBox || !input) {
     return;
   }
@@ -809,8 +816,7 @@ async function handleLmsSign(): Promise<void> {
   }
 
   lmsSigning = true;
-  btnSign?.setAttribute('aria-disabled', 'true');
-  btnAgain?.setAttribute('aria-disabled', 'true');
+  updateLmsSigningControls();
   status.textContent = 'Signing the displayed message.';
   try {
     const msgBytes = textEncoder.encode(input.value);
@@ -833,8 +839,7 @@ async function handleLmsSign(): Promise<void> {
     status.className = 'note critical';
   } finally {
     lmsSigning = false;
-    btnSign?.removeAttribute('aria-disabled');
-    btnAgain?.removeAttribute('aria-disabled');
+    updateLmsSigningControls();
     if (lmsPrivateKey === privateKey) {
       persistUsedIndexes();
       updateAllLmsViews();
