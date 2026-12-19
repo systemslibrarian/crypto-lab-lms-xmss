@@ -180,8 +180,13 @@ test('deployment guidance bounds the browser evidence', async ({ page }) => {
   const randomizer = page.locator('#randomizer-note');
   await expect(randomizer).toContainText('RFC 8554 requires C to be unpredictable when chosen');
   await expect(randomizer).toContainText('The signature carries C so the verifier can recompute the message hash.');
+  const exportScope = page.locator('#export-scope');
+  await expect(exportScope.getByRole('link', { name: 'NIST SP 800-208 §8.1' }))
+    .toHaveAttribute('href', /NIST\.SP\.800-208\.pdf#page=37$/);
+  await expect(page.getByRole('button', { name: 'Export Secret State (Unsafe)' }))
+    .toHaveAccessibleDescription(/intentionally outside NIST SP 800-208 §8\.1.*including encrypted exports/);
   await expect(page.locator('#forge-sig')).toHaveAccessibleName('Forged classroom signature preview');
-  const scan = await new AxeBuilder({ page }).include('#implementation-protection-note').include('#randomizer-note')
+  const scan = await new AxeBuilder({ page }).include('#implementation-protection-note').include('#randomizer-note').include('#export-scope')
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
   expect(scan.violations).toEqual([]);
 });

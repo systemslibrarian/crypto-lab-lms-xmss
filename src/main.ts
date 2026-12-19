@@ -174,7 +174,7 @@ function setupLayout(): void {
           <div class="danger">
             <h3>Danger Zone</h3>
             <p>Exported state can be cloned or rolled back. Exhibit 5 makes that failure concrete: it burns the live signer&rsquo;s next leaf, then stages stale copies that reuse that same leaf.</p>
-            <p id="export-scope">The preview shows a snapshot of this classroom key. Starting key generation clears the preview.</p>
+            <p id="export-scope">This export is intentionally outside <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37">NIST SP 800-208 §8.1</a>. A conforming signing module prohibits export of private keying material, including encrypted exports. The preview shows a snapshot of this classroom key. Starting key generation clears the preview.</p>
             <button id="btn-export-state" class="danger-btn" aria-describedby="export-scope" disabled>Export Secret State (Unsafe)</button>
             <textarea id="export-box" readonly placeholder="Unsafe export appears here" aria-label="Exported private state — unsafe" aria-describedby="export-scope"></textarea>
           </div>
