@@ -35,7 +35,7 @@ let lastLmsSignature: Uint8Array | null = null;
 let lastLmsQ: number | null = null;
 let lmsEvidenceRevision = 0;
 let lmsKeyGenerating = false;
-let lmsSigning = false;
+let lmsSigning: { messageEdited: boolean } | null = null;
 let forgeEvidenceRevision = 0;
 let forgeRunning = false;
 
@@ -157,7 +157,7 @@ function setupLayout(): void {
           <p class="muted">The signer reserves the current leaf in memory before signing. The used-index log in localStorage is a classroom aid. For signing modules covered by <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37">NIST SP 800-208</a>, the new index must be stored in nonvolatile memory before the module exports a signature or accepts another signing request. Both buttons sign the message currently in the field.</p>
           <div class="controls stacked">
             <label for="lms-message">Message</label>
-            <textarea id="lms-message" rows="2" aria-describedby="lms-message-format lms-sign-status">Firmware v2.3.1 release</textarea>
+            <textarea id="lms-message" rows="2" aria-describedby="lms-message-format">Firmware v2.3.1 release</textarea>
             <p id="lms-message-format" class="muted">The signer uses the displayed UTF-8 text, including spaces and line breaks. Each line break is a line feed (LF).</p>
             <div class="row">
               <button id="btn-lms-sign">Sign Message</button>
@@ -817,7 +817,8 @@ async function handleLmsSign(): Promise<void> {
   }
 
   const startingSlots = signaturesRemaining(privateKey);
-  lmsSigning = true;
+  const request = { messageEdited: false };
+  lmsSigning = request;
   updateLmsSigningControls();
   status.textContent = 'Signing the displayed message.';
   try {
@@ -848,11 +849,14 @@ async function handleLmsSign(): Promise<void> {
     status.textContent = `Signing stopped. No signature is shown. ${tally} ${next}`;
     status.className = 'note critical';
   } finally {
-    lmsSigning = false;
+    lmsSigning = null;
     updateLmsSigningControls();
     if (lmsPrivateKey === privateKey) {
       persistUsedIndexes();
       updateAllLmsViews();
+      if (request.messageEdited && !lmsKeyGenerating) {
+        status.textContent = 'The earlier request finished. Sign again to check the edited message.';
+      }
     }
   }
 }
@@ -1285,7 +1289,13 @@ function bindEvents(): void {
   btnLmsSignAgain?.addEventListener('click', () => {
     void handleLmsSign();
   });
-  document.querySelector('#lms-message')?.addEventListener('input', retireLmsEvidence);
+  document.querySelector('#lms-message')?.addEventListener('input', () => {
+    retireLmsEvidence();
+    if (!lmsSigning || lmsKeyGenerating) return;
+    lmsSigning.messageEdited = true;
+    const status = document.querySelector<HTMLDivElement>('#lms-sign-status');
+    if (status) status.textContent = 'The earlier request is still finishing. Its reserved leaf remains used.';
+  });
   btnUnsafeQ?.addEventListener('click', handleUnsafeQOverride);
   btnExport?.addEventListener('click', handleExportDanger);
   leafGrid?.addEventListener('click', handleLeafClick);

@@ -229,4 +229,28 @@ test('an interrupted ordinary LMS signature identifies the reserved slot and all
   await expect(status).toContainText('Signed with q=2. Verify=valid. Remaining=1021.');
   await expect(meter).toHaveAttribute('aria-valuenow', '3');
   await checkPublicMerklePath(page.locator('#auth-steps'), 2);
+
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = async (algorithm, data) => {
+      crypto.subtle.digest = digest;
+      await new Promise<void>(resolve => window.addEventListener('complete-retired-lms-request', () => resolve(), { once: true }));
+      return digest(algorithm, data);
+    };
+  });
+  await sign.press('Enter');
+  await expect(status).toHaveText('Signing the displayed message.');
+  const message = page.locator('#lms-message');
+  await message.fill('An edited classroom notice');
+  await expect(status).toHaveText('The earlier request is still finishing. Its reserved leaf remains used.');
+  await expect(message).toHaveAccessibleDescription(/UTF-8.*line feed \(LF\)\.$/);
+  await expect(preview).toBeEmpty();
+  await expect(sign).toBeDisabled();
+  await page.evaluate(() => window.dispatchEvent(new Event('complete-retired-lms-request')));
+  await expect(status).toHaveText('The earlier request finished. Sign again to check the edited message.');
+  await expect(meter).toHaveAttribute('aria-valuenow', '4');
+  await expect(preview).toBeEmpty();
+  await expect(sign).toBeEnabled();
+  await sign.press('Enter');
+  await expect(status).toContainText('Signed with q=4. Verify=valid. Remaining=1019.');
 });
