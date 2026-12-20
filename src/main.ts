@@ -824,6 +824,15 @@ async function handleLmsSign(): Promise<void> {
   }
 
   const startingSlots = signaturesRemaining(privateKey);
+  function slotUpdate(): { remaining: number; tally: string } {
+    const remaining = signaturesRemaining(privateKey);
+    const unavailable = startingSlots - remaining;
+    const tally = unavailable === 1
+      ? '1 message slot became unavailable.'
+      : `${unavailable} message slots became unavailable.`;
+    return { remaining, tally };
+  }
+
   const request = { messageEdited: false };
   lmsSigning = request;
   updateLmsSigningControls();
@@ -845,11 +854,7 @@ async function handleLmsSign(): Promise<void> {
     status.className = 'note ok';
   } catch {
     if (revision !== lmsEvidenceRevision) return;
-    const remaining = signaturesRemaining(privateKey);
-    const unavailable = startingSlots - remaining;
-    const tally = unavailable === 1
-      ? '1 message slot became unavailable.'
-      : `${unavailable} message slots became unavailable.`;
+    const { remaining, tally } = slotUpdate();
     const next = remaining > 0
       ? 'Sign again with the next available slot.'
       : 'Generate a new LMS keypair.';
@@ -862,7 +867,11 @@ async function handleLmsSign(): Promise<void> {
       persistUsedIndexes();
       updateAllLmsViews();
       if (request.messageEdited && !lmsKeyGenerating) {
-        status.textContent = 'The earlier request finished. Sign again to check the edited message.';
+        const { remaining, tally } = slotUpdate();
+        const next = remaining > 0
+          ? 'Sign again to check the edited message.'
+          : 'Generate a new LMS keypair.';
+        status.textContent = `The earlier request finished. ${tally} ${next}`;
       }
     }
   }

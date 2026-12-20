@@ -247,7 +247,7 @@ test('an interrupted ordinary LMS signature identifies the reserved slot and all
   await expect(preview).toBeEmpty();
   await expect(sign).toBeDisabled();
   await page.evaluate(() => window.dispatchEvent(new Event('complete-retired-lms-request')));
-  await expect(status).toHaveText('The earlier request finished. Sign again to check the edited message.');
+  await expect(status).toHaveText('The earlier request finished. 1 message slot became unavailable. Sign again to check the edited message.');
   await expect(meter).toHaveAttribute('aria-valuenow', '4');
   await expect(preview).toBeEmpty();
   await expect(sign).toBeEnabled();
@@ -285,4 +285,49 @@ test('ordinary LMS authentication path announces a short verdict and retires on 
   await page.getByRole('button', { name: 'Sign Again', exact: true }).press('Enter');
   await expect(announcement).toHaveText('Verified authentication path for q=1. 10 sibling hashes rebuild the public root.');
   await checkPublicMerklePath(details, 1);
+});
+
+test('editing during signing with the last LMS leaf explains exhaustion', async ({ page }) => {
+  test.setTimeout(250_000);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.addInitScript(() => {
+    const original = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (key) {
+      if (!key.startsWith('lms-used-')) return original.call(this, key);
+      Storage.prototype.getItem = original;
+      return JSON.stringify(Array.from({ length: 1023 }, (_, index) => index));
+    };
+  });
+  await page.goto('.');
+  const generate = page.getByRole('button', { name: 'Generate LMS Keypair' });
+  await generate.press('Enter');
+  await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
+  const meter = page.getByRole('progressbar', { name: 'Signing index progress' });
+  await expect(meter).toHaveAttribute('aria-valuenow', '1023');
+
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = async (algorithm, data) => {
+      crypto.subtle.digest = digest;
+      await new Promise<void>(resolve => {
+        document.addEventListener('finish-last-classroom-lms', () => resolve(), { once: true });
+        document.documentElement.dataset.lastLmsPending = 'true';
+      });
+      return digest(algorithm, data);
+    };
+  });
+
+  const sign = page.getByRole('button', { name: 'Sign Message', exact: true });
+  const status = page.locator('#lms-sign-status');
+  await sign.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-last-lms-pending', 'true');
+  await page.locator('#lms-message').fill('A new classroom notice');
+  await expect(status).toContainText('The earlier request is still finishing');
+  await page.evaluate(() => document.dispatchEvent(new Event('finish-last-classroom-lms')));
+  await expect(meter).toHaveAttribute('aria-valuetext', 'Signing index exhausted');
+  await expect(page.locator('#lms-signature')).toBeEmpty();
+  await expect(status).toHaveText('The earlier request finished. 1 message slot became unavailable. Generate a new LMS keypair.');
+  const scan = await new AxeBuilder({ page }).include('#lms-sign-status')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
 });
