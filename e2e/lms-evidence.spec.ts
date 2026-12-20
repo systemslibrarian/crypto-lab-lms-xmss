@@ -254,3 +254,35 @@ test('an interrupted ordinary LMS signature identifies the reserved slot and all
   await sign.press('Enter');
   await expect(status).toContainText('Signed with q=4. Verify=valid. Remaining=1019.');
 });
+
+test('ordinary LMS authentication path announces a short verdict and retires on edit', async ({ page }) => {
+  test.setTimeout(250_000);
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('.');
+  const details = page.getByRole('region', { name: 'Authentication path details' });
+  const announcement = page.getByRole('status', { name: 'Authentication path status' });
+  await expect(details).not.toHaveAttribute('aria-live');
+  await expect(announcement).toBeEmpty();
+
+  await page.getByRole('button', { name: 'Generate LMS Keypair' }).click();
+  await expect(page.locator('#lms-progress')).toHaveText('Ready', { timeout: 210_000 });
+  const message = page.locator('#lms-message');
+  await message.fill('Café notice');
+  const sign = page.getByRole('button', { name: 'Sign Message', exact: true });
+  await sign.press('Enter');
+  await expect(announcement).toHaveText('Verified authentication path for q=0. 10 sibling hashes rebuild the public root.');
+  await expect(sign).toBeFocused();
+  await expect(details.locator('.climb-row')).toHaveCount(10);
+  await checkPublicMerklePath(details, 0);
+  const scan = await new AxeBuilder({ page }).include('#exhibit-auth')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(scan.violations).toEqual([]);
+
+  await message.fill('Café notice, revised');
+  await expect(announcement).toHaveText('Previous authentication path cleared.');
+  await expect(details.locator('#auth-sibling-hashes')).toHaveCount(0);
+  await expect(details).not.toContainText('matched the computed root');
+  await page.getByRole('button', { name: 'Sign Again', exact: true }).press('Enter');
+  await expect(announcement).toHaveText('Verified authentication path for q=1. 10 sibling hashes rebuild the public root.');
+  await checkPublicMerklePath(details, 1);
+});

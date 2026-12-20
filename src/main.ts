@@ -212,7 +212,8 @@ function setupLayout(): void {
           <h2 id="h2-ex3">Exhibit 4: Authentication Path Walk</h2>
           <p class="muted">The leaf at <strong>q</strong> plus 10 sibling hashes rebuild the root <strong>T[1]</strong> &mdash; the same tree from Exhibit 1, climbed one level at a time. Each parent hash includes the tree identifier, parent node number, and interior-node domain tag before the ordered pair of child hashes.</p>
           <div id="auth-tree" class="auth-tree" aria-hidden="true"></div>
-          <div id="auth-steps" class="tree-climb" aria-live="polite"></div>
+          <p id="auth-status" class="muted" role="status" aria-label="Authentication path status"></p>
+          <div id="auth-steps" class="tree-climb" role="region" aria-label="Authentication path details"></div>
         </section>
 
         <section class="panel span-2" id="exhibit-forgery" aria-labelledby="h2-forge">
@@ -611,13 +612,17 @@ function renderAuthTree(): void {
 
 function renderAuthPathDetails(): void {
   const steps = document.querySelector<HTMLDivElement>('#auth-steps');
-  if (!steps) {
+  const status = document.querySelector<HTMLElement>('#auth-status');
+  if (!steps || !status) {
     return;
   }
 
   renderAuthTree();
 
   if (!lastLmsSignature || lastLmsQ === null || !lmsPrivateKey || !lmsPublicKey) {
+    if (status.textContent && status.textContent !== 'Previous authentication path cleared.') {
+      status.textContent = 'Previous authentication path cleared.';
+    }
     steps.innerHTML = '<p class="muted">Sign a message in Exhibit 2 to watch its authentication path rebuild the root.</p>';
     return;
   }
@@ -671,6 +676,8 @@ function renderAuthPathDetails(): void {
     <ol id="auth-sibling-hashes">${siblingHashes.join('')}</ol>
   </details>`);
   steps.innerHTML = rows.join('');
+  const announcement = `Verified authentication path for q=${lastLmsQ}. ${h} sibling hashes rebuild the public root.`;
+  if (status.textContent !== announcement) status.textContent = announcement;
 }
 
 /** Gate exhibits that depend on Exhibit 1's key: disable and explain until keygen runs. */
