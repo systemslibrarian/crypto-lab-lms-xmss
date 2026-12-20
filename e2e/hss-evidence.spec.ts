@@ -84,6 +84,27 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(result).toHaveText('Signature generated and verified for the current message.');
   await expect(page.locator('#hss-state')).toContainText('Leaf q 3 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Total remaining 32765');
+
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = async (algorithm, data) => {
+      crypto.subtle.digest = digest;
+      await new Promise<void>(resolve => window.addEventListener('finish-edited-hss', () => resolve(), { once: true }));
+      return digest(algorithm, data);
+    };
+  });
+  await sign.press('Enter');
+  await expect(sign).toHaveAttribute('aria-disabled', 'true');
+  await message.fill('Current firmware notice');
+  await expect(result).toHaveText('The earlier signing request is still finishing.');
+  await expect(preview).toBeEmpty();
+  await page.evaluate(() => window.dispatchEvent(new Event('finish-edited-hss')));
+  await expect(result).toHaveText('The earlier request finished. 1 message slot became unavailable. Sign again to check the edited message.');
+  await expect(preview).toBeEmpty();
+  await expect(page.locator('#hss-state')).toContainText('Leaf q 4 / 1024');
+  await sign.press('Enter');
+  await expect(result).toHaveText('Signature generated and verified for the current message.');
+  await expect(page.locator('#hss-state')).toContainText('Leaf q 5 / 1024');
 });
 
 for (const scheme of ['LMS', 'HSS']) {

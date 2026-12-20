@@ -43,7 +43,7 @@ let hssPrivateKey: HSSPrivateKey | null = null;
 let hssEvidenceRevision = 0;
 let hssPublicKey: HSSPublicKey | null = null;
 let hssKeyGenerating = false;
-let hssSigning = false;
+let hssSigning: { messageEdited: boolean } | null = null;
 
 function shortHex(data: Uint8Array, chars = 16): string {
   const hex = bytesToHex(data);
@@ -1239,7 +1239,16 @@ async function handleHssSign(): Promise<void> {
   const privateKey = hssPrivateKey;
   const publicKey = hssPublicKey;
   const startingSlots = hssSignaturesRemaining(privateKey);
-  hssSigning = true;
+  const request = { messageEdited: false };
+  hssSigning = request;
+  const slotUpdate = (): [number, string] => {
+    const remaining = hssSignaturesRemaining(privateKey);
+    const unavailable = startingSlots - remaining;
+    const tally = unavailable === 1
+      ? '1 message slot became unavailable.'
+      : `${unavailable} message slots became unavailable.`;
+    return [remaining, tally];
+  };
   btn?.setAttribute('aria-disabled', 'true');
   status.textContent = 'Signing the displayed message.';
   try {
@@ -1256,19 +1265,24 @@ async function handleHssSign(): Promise<void> {
     status.textContent = 'Signature generated and verified for the current message.';
   } catch (err) {
     if (revision !== hssEvidenceRevision) return;
-    const remaining = hssSignaturesRemaining(privateKey);
-    const unavailable = startingSlots - remaining;
-    const tally = unavailable === 1
-      ? '1 message slot became unavailable.'
-      : `${unavailable} message slots became unavailable.`;
+    const [remaining, tally] = slotUpdate();
     const next = remaining > 0
       ? 'Sign again with the next available slot.'
       : 'Generate a new HSS keypair.';
     status.textContent = `Signing stopped. No signature is shown. ${tally} ${next}`;
     console.error(err);
   } finally {
-    hssSigning = false;
-    if (hssPrivateKey === privateKey) renderHssState();
+    hssSigning = null;
+    if (hssPrivateKey === privateKey) {
+      renderHssState();
+      if (request.messageEdited && !hssKeyGenerating) {
+        const [remaining, tally] = slotUpdate();
+        const next = remaining > 0
+          ? 'Sign again to check the edited message.'
+          : 'Generate a new HSS keypair.';
+        status.textContent = `The earlier request finished. ${tally} ${next}`;
+      }
+    }
     btn?.removeAttribute('aria-disabled');
   }
 }
@@ -1324,7 +1338,13 @@ function bindEvents(): void {
   btnHssKeygen?.addEventListener('click', () => {
     void handleHssKeygen();
   });
-  document.querySelector('#hss-message')?.addEventListener('input', retireHssEvidence);
+  document.querySelector('#hss-message')?.addEventListener('input', () => {
+    retireHssEvidence();
+    if (!hssSigning || hssKeyGenerating) return;
+    hssSigning.messageEdited = true;
+    const status = document.querySelector<HTMLDivElement>('#hss-sign-status');
+    if (status) status.textContent = 'The earlier signing request is still finishing.';
+  });
   btnHssSign?.addEventListener('click', () => {
     void handleHssSign();
   });
