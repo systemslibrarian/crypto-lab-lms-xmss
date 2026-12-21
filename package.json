@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc && vite build",
+    "build": "npm run reading:check && tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc",
     "test": "npm run gate:phase1 && npm run gate:phase2 && npm run gate:phase3 && npm run gate:phase4",
@@ -13,7 +13,9 @@
     "gate:phase2": "tsx src/gates/phase2.ts",
     "gate:phase3": "tsx src/gates/phase3.ts",
     "gate:phase4": "tsx src/gates/phase4.ts",
-    "test:a11y": "playwright test"
+    "test:a11y": "playwright test",
+    "reading:write": "node scripts/reading-sync.mjs write",
+    "reading:check": "node scripts/reading-sync.mjs check"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
