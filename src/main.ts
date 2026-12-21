@@ -772,6 +772,7 @@ async function handleLmsKeygen(): Promise<void> {
     }
     updateAllLmsViews();
   } catch (err) {
+    retireLmsEvidence();
     if (progress) {
       progress.textContent = lmsPrivateKey
         ? 'Key generation failed. Previous LMS keypair is still active.'

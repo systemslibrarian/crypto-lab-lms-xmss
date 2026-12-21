@@ -49,6 +49,10 @@ for (const scheme of ['LMS', 'HSS'] as const) {
     await expect(page.locator(`#btn-${lower}-keygen`)).toBeEnabled();
     await expect(button).toBeFocused();
     if (scheme === 'LMS') {
+      await expect(page.locator('#lms-sign-status')).toBeEmpty({ timeout: 2000 });
+      await signingControls.first().press('Enter');
+      await expect(page.locator('#lms-sign-status')).toHaveText('Generate LMS keypair first.');
+      await expect(page.locator('#lms-signature')).toBeEmpty();
       for (const control of await signingControls.all()) {
         await expect(control).toBeEnabled();
       }
