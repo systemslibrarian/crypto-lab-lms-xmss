@@ -171,6 +171,11 @@ function setupLayout(): void {
           <div id="lms-sign-status" class="note" role="status" aria-live="polite"></div>
           <p id="lms-index-log" class="muted" role="status">No classroom index log has been written yet.</p>
           <div id="lms-signature" class="mono sig"></div>
+          <details id="lms-signature-fields" hidden>
+            <summary>Inspect the LMS signature fields</summary>
+            <p><a href="https://www.rfc-editor.org/rfc/rfc8554.html#section-5.4.1">RFC 8554 §5.4.1</a> defines the order below. The offsets start at byte 0. The authentication path in Exhibit 4 contains the hashes from the last field.</p>
+            <ol id="lms-signature-layout"></ol>
+          </details>
           <div class="danger">
             <h3>Danger Zone</h3>
             <p>Exported state can be cloned or rolled back. Exhibit 5 makes that failure concrete: it burns the live signer&rsquo;s next leaf, then stages stale copies that reuse that same leaf.</p>
@@ -715,6 +720,7 @@ function retireLmsEvidence(): void {
   }
   const result = document.querySelector<HTMLElement>('#lms-signature');
   if (result) result.textContent = '';
+  renderLmsSignatureLayout(null);
   renderAuthPathDetails();
 }
 
@@ -851,6 +857,7 @@ async function handleLmsSign(): Promise<void> {
     lastLmsSignature = signature;
     lastLmsQ = qUsed;
     sigBox.textContent = signaturePreview(signature);
+    renderLmsSignatureLayout(signature);
     status.textContent = `Signed with q=${qUsed}. Verify=valid. Remaining=${remainingSignatures}.`;
     status.className = 'note ok';
   } catch {
@@ -1179,6 +1186,34 @@ function retireHssEvidence(): void {
   const result = document.querySelector<HTMLDivElement>('#hss-sig');
   if (status) status.textContent = '';
   if (result) result.textContent = '';
+}
+
+function renderLmsSignatureLayout(signature: Uint8Array | null): void {
+  const details = document.querySelector<HTMLDetailsElement>('#lms-signature-fields');
+  const layout = document.querySelector<HTMLOListElement>('#lms-signature-layout');
+  if (!details || !layout) return;
+
+  layout.replaceChildren();
+  details.hidden = signature === null;
+  if (!signature) {
+    details.open = false;
+    return;
+  }
+
+  const typeOffset = 4 + LMOTS_PARAMS.signatureBytes;
+  const pathOffset = typeOffset + 4;
+  const bytes = new DataView(signature.buffer, signature.byteOffset, signature.byteLength);
+  const fields = [
+    `Leaf index q: ${bytes.getUint32(0)} (bytes 0–3, 4 bytes)`,
+    `LM-OTS signature, typecode ${bytes.getUint32(4)} (bytes 4–${typeOffset - 1}, ${LMOTS_PARAMS.signatureBytes} bytes)`,
+    `LMS typecode: ${bytes.getUint32(typeOffset)} (bytes ${typeOffset}–${pathOffset - 1}, 4 bytes)`,
+    `Authentication path (bytes ${pathOffset}–${signature.length - 1}, ${signature.length - pathOffset} bytes)`,
+  ];
+  for (const field of fields) {
+    const item = document.createElement('li');
+    item.textContent = field;
+    layout.append(item);
+  }
 }
 
 function signaturePreview(signature: Uint8Array): string {
