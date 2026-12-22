@@ -8,7 +8,10 @@
     "build": "npm run reading:check && tsc && vite build",
     "preview": "vite preview",
     "typecheck": "tsc",
-    "test": "npm run gate:phase1 && npm run gate:phase2 && npm run gate:phase3 && npm run gate:phase4",
+    "test": "npm run test:python && npm run test:unit --",
+    "test:unit": "npm run gate:phase1 && npm run gate:phase2 && npm run gate:phase3 && npm run gate:phase4 && vitest run src/challenge",
+    "test:python": "python3 -B -m unittest discover -s python/tests",
+    "test:challenge-mutations": "node scripts/check-challenge-mutations.mjs",
     "gate:phase1": "tsx src/gates/phase1.ts",
     "gate:phase2": "tsx src/gates/phase2.ts",
     "gate:phase3": "tsx src/gates/phase3.ts",
@@ -20,8 +23,10 @@
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.0",
+    "crypto-lab-hidden-bit": "github:systemslibrarian/crypto-lab-hidden-bit#b70969fc88ded0ca8c983a9d1874f720072fbbd8",
     "tsx": "^4.23.16",
     "typescript": "~7.0.2",
-    "vite": "^8.4.3"
+    "vite": "^8.4.3",
+    "vitest": "^5.1.2"
   }
 }

@@ -19,6 +19,7 @@ import {
 import { parseLeafIndex } from './input';
 import { hssKeygen, hssSign, hssSignaturesRemaining, hssVerify } from './hss';
 import type { HSSPrivateKey, HSSPublicKey } from './hss';
+import { mountLmsChallenge } from './student-challenge';
 
 
 const APP = document.querySelector<HTMLDivElement>('#app');
@@ -116,6 +117,7 @@ function setupLayout(): void {
           <p class="cl-hero-why-text">Each LM-OTS key is allocated to a single signing operation. Reusing its index violates that requirement and may allow forgery. Firmware signers must keep allocation state across restarts.</p>
         </aside>
       </header>
+      <aside class="challenge-callout" aria-label="Student challenge"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></aside>
 
       <section class="framing" aria-label="How to read this demo">
         <p class="framing-lead">
@@ -318,6 +320,7 @@ function setupLayout(): void {
         </section>
       </div>
       </main>
+    <section id="challenge" class="challenge-shell" aria-label="Challenge"></section>
 <footer style="margin-top:3rem;padding:2rem 1rem;border-top:1px solid rgba(128,128,128,.25);text-align:center;font-size:.85rem;line-height:1.9;opacity:.85;font-family:ui-monospace,Menlo,Consolas,monospace">
   <div><strong>Related demos:</strong> <a href="https://systemslibrarian.github.io/crypto-lab-lms-ledger/" style="color:#35d6bb">lms-ledger</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/" style="color:#35d6bb">sphincs-ledger</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-merkle-vault/" style="color:#35d6bb">merkle-vault</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-falcon-seal/" style="color:#35d6bb">falcon-seal</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-dilithium-seal/" style="color:#35d6bb">dilithium-seal</a></div>
   <div style="margin-top:.5rem"><a href="https://github.com/systemslibrarian/crypto-lab-lms-xmss" style="color:#35d6bb">Source on GitHub</a> &middot; <a href="https://crypto-lab.systemslibrarian.dev/" style="color:#35d6bb">More crypto-lab demos</a></div>
@@ -1407,3 +1410,17 @@ setupLayout();
 bindEvents();
 updateAllLmsViews();
 renderHssState();
+
+const challenge = document.getElementById('challenge');
+if (challenge) {
+  mountLmsChallenge(challenge);
+
+  // Earlier Challenge links in the Crypto Lab catalog used these two names.
+  const openOldLinks = (): void => {
+    if (location.hash !== '#student-adversary' && location.hash !== '#attack-challenge') return;
+    history.replaceState(null, '', `${location.pathname}${location.search}#challenge`);
+    challenge.scrollIntoView({ block: 'start' });
+  };
+  openOldLinks();
+  window.addEventListener('hashchange', openOldLinks);
+}

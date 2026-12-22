@@ -14,6 +14,8 @@ All hashing uses Web Crypto `subtle.digest('SHA-256', ...)`.
 
 The seven exhibits explain why stateful LMS signing requires a fresh index for each signature. Exhibit 5 reports the outcome of a configured classroom trial with multiple signatures from one index. The outcome is specific to its sample count and search budget. A trial with no accepted result gives no assurance that reuse is safe.
 
+The Challenge after the exhibits lets students write that attack themselves in Python, in the page: they collect signatures from copies of a signer restored from one old state, forge a signature on a fixed target message, and measure how often it works. A second exercise runs the same program against a signer that keeps its counter.
+
 The exhibits build the picture bottom-up so the forgery lands as understanding, not spectacle:
 
 1. **Merkle Tree of OTS Keys** — generate `LMS_SHA256_M32_H10` (1024 leaves) and inspect each leaf's state. Use the arrow keys to move between leaf indexes, Home or End to jump to an endpoint, and Enter to inspect the focused leaf.
@@ -23,6 +25,7 @@ The exhibits build the picture bottom-up so the forgery lands as understanding, 
 5. **Index Reuse → Live Forgery** — observe a classroom trial with a chosen number of signatures from one reused index and interpret the verifier verdict within its search budget.
 6. **HSS Hierarchy** — up to 32 certified child trees, each with 1,024 message-signing slots. The root certifies each child once. Later signatures under that child carry the saved certificate and each use a fresh child leaf. [NIST SP 800-208 §8.1, note 9](https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37) distinguishes storing a certificate from signing the child again. Predict the 2,804-byte signature from four encoded fields in [RFC 8554 §6.2](https://www.rfc-editor.org/rfc/rfc8554.html#section-6.2). The four-byte signed-key count, 1,292-byte root signature, 56-byte child public key and 1,452-byte message signature appear in that order. The result gives the full length and a 110-byte hex preview.
 7. **When Stateful Signatures Win** — where LMS/XMSS is the right tool and where it is not.
+8. **Challenge** — write the Exhibit 5 attack yourself in Python, decide how many rolled-back signatures to collect, and measure your success rate over fresh games. See [Challenge: forge after a rollback](#challenge-forge-after-a-rollback).
 
 Every symbol (`I`, `q`, `T[1]`, LM-OTS, depth) is glossed inline at the top of the page so a newcomer to RFC 8554 notation can follow along, while the real per-position depth vectors and honest reach caveats keep it worthwhile for a professional.
 
@@ -103,12 +106,44 @@ npm run dev
 
 Winternitz hash chains are one-way: a chain value at depth `d` can be advanced to any depth `≥ d`, but never reversed. A single LM-OTS signature reveals, for each of the 34 positions, the chain value at the depth that message required. Reuse the same index across `k` messages and the attacker learns each position's value at the *lowest* depth seen across all of them. The checksum that normally blocks single-signature forgery is overcome by grinding the signature randomizer `C` until a chosen message's required depths all sit at or above the known depths — then each position is rebuilt by chaining forward. The result reconstructs the real public key and verifies. See `src/forge.ts`; the attack is exercised end-to-end in `src/gates/phase4.ts`.
 
+## Challenge: forge after a rollback
+
+The Challenge panel stands after the seven exhibits. Students write `def forge(oracle) -> bytes:` in
+Python. It runs in the page, in a separate worker, and every game starts it again.
+
+- **What the program receives.** `oracle.info()` (free, up to 8 calls) returns `I` (16 bytes),
+  the leaf `q`, `public_key` (the 32-byte LM-OTS public key of leaf q), `target` (the message to
+  forge) and `signature_limit` (16). `oracle.next_signature()` (up to 16 calls) returns `q`,
+  `message` and a 1124-byte LMOTS_SHA256_N32_W8 `signature`. The signer signs only
+  `firmware build #n (signed honestly)`, never the target.
+- **The two exercises.** *Rollback*: every copy of the signer is restored from the same old state,
+  so every signature uses leaf q. *Durable counter*: the signer stores its counter first, so
+  signature n uses leaf q + n.
+- **What it returns.** One bytes value of exactly 1124 bytes: `00 00 00 04`, a 32-byte C chosen by
+  the student, and 34 values of 32 bytes.
+- **How a game is won.** This lab's `lmotsVerify` accepts the answer on the target under the public
+  key of leaf q, and the signer never signed the target. Every game makes a new I, seed, leaf and
+  target with the lab's own `lmotsKeygen`, and the signer is the lab's own `lmotsSign`. The LMS
+  authentication path is the same for every signature from leaf q, so the game checks the LM-OTS
+  part, where reuse breaks the scheme. A lost game names the first position that is out of reach
+  or holds a wrong value.
+- **Predicted results.** The worked solution keeps the lowest depth of each of the 34 chains and
+  tries 1,000 random C after each new signature. It wins every rollback game, usually with 4 to 7
+  signatures. The starter, which returns a leaked signature, wins none. The control, the solution
+  limited to one signature, wins none: by RFC 8554 section 9.3, if no message depth goes down and
+  one goes up, the checksum goes down, so one signature never reaches every position. Against the durable counter
+  the same solution wins none, because only one signature comes from leaf q.
+- **The Python kit.** The page offers `lms-xmss-python-kit.zip`, built from [`python/`](python/):
+  a starter, the worked solution, `oracle.py` (a separate standard-library version of LM-OTS and
+  of the game), `run_game.py`, and tests that reproduce RFC 8554 Appendix F Test Case 2 and a
+  fixture made with pyhsslms 2.0.1. Run `python3 run_game.py starters/rollback.py` in that folder.
+
 ## Tests
 
 The first three phases check ordinary signing and verification against RFC 8554 vectors and exercise the signer's allocation rules. Phase 4 checks the result of a specific classroom reuse trial with multiple signatures at one index and a finite search budget. The standard Pages workflow runs the type-check and the full gate suite.
 
 ```bash
-npm test          # type-check is separate; this runs all four gates
+npm test          # type-check is separate; this runs the Python kit tests, all four gates and the Challenge tests
 npm run typecheck
 ```
 
@@ -120,6 +155,21 @@ npm run gate:phase2   # LMS Merkle sign/verify + index-reuse refusal
 npm run gate:phase3   # HSS hierarchy, rollover, tamper rejection
 npm run gate:phase4   # live index-reuse forgery is accepted by the real key
 ```
+
+## Build & Verify
+
+```bash
+npm ci
+npm run typecheck
+npm test                          # 13 Python kit tests, gates 1–4, then 11 Vitest Challenge tests
+npm run build                     # reading-list check, type-check, production build with the Python kit
+npm run test:a11y                 # 36 Playwright tests in 9 files, 16 of them in e2e/challenge.spec.ts
+npm run test:challenge-mutations  # 57 deliberate mistakes in the Challenge rules, each caught by a named test
+```
+
+The Pages workflow runs the type-check, `npm test`, the build and `npm run test:a11y` before it
+publishes. Vitest is a development dependency used only for the Challenge tests in
+`src/challenge/`; the four gates still run with `tsx`.
 
 ---
 

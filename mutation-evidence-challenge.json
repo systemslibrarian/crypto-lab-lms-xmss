@@ -1,0 +1,352 @@
+{
+  "recordedAt": "2026-12-22T09:02:29.938Z",
+  "testFile": "src/challenge/rollback-forgery.test.ts",
+  "sourceSha256": "1c9c0f1c2fed112319470de71aa1cd1af771e2bd12cf0bde37f19d20d1289c4a",
+  "baselineArtifactSha256": "e47431daf28d290b482a2999721f3573cb421ce9a59ebe78382eb5ddb3121da4",
+  "restoredArtifactSha256": "e47431daf28d290b482a2999721f3573cb421ce9a59ebe78382eb5ddb3121da4",
+  "mutations": [
+    {
+      "name": "every answer counts as accepted",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "981930a9fd3320478be3db15b5ec45d4f902dfd358a79d4ab00f575490af140f",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "the verifier checks another message",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "ce2ad08426744bcd2688ec078a6d4ab00e7eb7ed8152767b82b2d3ba5953ae9b",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "the verifier checks another leaf",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "13a1b291658f5b1d90ea5fd2d8892814663fd469d1724b086c36de5257dcf3a4",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "a signed target still counts as a forgery",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "6c64b67163615847be76e18b3238660403768cc173be5bf5ebd3d2645b1e085c",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "acceptance is dropped from the win",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "4ed922c2cf7ae5ded5d8333f8807480a4d213fac7c8f5d54908d0a401edd47c9",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "the never-signed target is dropped from the win",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "48b6e7368d6ae0d1c611c33e519b7800ec829c9a422545691ec0200bcdfa8208",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "the verifier uses another I",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "406a99e3d0b09a4dcb6ae5854c3e6e101397d67d47bd6d288a7655bf5bf1c7d0",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "the verifier compares with another public key",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "4ac41a4e02e0da328b636770a515515f69d51ae93d307bc13a0e07b527cce8e9",
+      "failedTest": "needs the verifier to accept and the target never to be signed, each on its own"
+    },
+    {
+      "name": "more free info() calls than the page says",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "4ddfd487635b57df8ded4f6d60192d85d5f3adfa4ba285a52f5ce6d87a539727",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "the info() limit is not enforced",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "df567a9a0cea11c9d456a3b9eaddd63d26ada722e06c141a0c7254f8e2830528",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "more signatures than the page says",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "b81a003489cb3148475548caf86ee6b1b47ff0d236978b395888a196b3b656a9",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "the signature limit is not enforced",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "4fbe5353e0a559a69a65a43a4dfbc862f3ae6b83c62a0f9481e016f8a8ac3d80",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "the wrong signature length",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "2b0f86f9f4419ff3fdf20437fad4aef906f7d14967690dca50df1673b9cc6306",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "the leaf may leave no room for 16 leaves",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "e25395257c6efca3a7b4587a5776047dec8fc0e77f79441298cabab75a8c2f56",
+      "failedTest": "makes a new I, seed, leaf and target for every game"
+    },
+    {
+      "name": "every game has the same I",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "e69e041ac94f5289f5c986f1b02ff9cba9550c3a8e7385ce39fcc2d349ddd07e",
+      "failedTest": "makes a new I, seed, leaf and target for every game"
+    },
+    {
+      "name": "every game has the same seed",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "e5cafec241dcb2cd51c60c616347c6f0f569556bb2063a4f03c736fbc9543911",
+      "failedTest": "makes a new I, seed, leaf and target for every game"
+    },
+    {
+      "name": "every game has the same leaf",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "c476fb863b875bd734edab8d2fc354ce8c44484ce6cb2012a0e877fe01d229d3",
+      "failedTest": "makes a new I, seed, leaf and target for every game"
+    },
+    {
+      "name": "the leaf is not random",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "f4c05810da94f60e3c19d052e8549baca2927c20f397da7203057b58f686afa2",
+      "failedTest": "makes a new I, seed, leaf and target for every game"
+    },
+    {
+      "name": "every game has the same target",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "eea558c61888962ac09132ab90cd231d1057719b5bdb18b4dbcaecc6b9b2e9c7",
+      "failedTest": "makes a new I, seed, leaf and target for every game"
+    },
+    {
+      "name": "a rolled-back copy moves to the next leaf",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "e4ad6593eb4ef1738374b7a8719b6f30c888d4a6aa03a693f650289917675859",
+      "failedTest": "signs with leaf q again after a rollback, and with the next leaf under a durable counter"
+    },
+    {
+      "name": "the durable signer reuses leaf q",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "b983eed401da587f29c962f680a52f0dc0a59c9cf15d37fa7cecf66322f34af6",
+      "failedTest": "is won by the lab’s attack after a rollback, and never with one signature or a durable counter"
+    },
+    {
+      "name": "the signer signs the target first",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "c9dc2a7d605a1cc89d080b4d47cdd757b3272197ba925fd7adcd0cf44ee96c06",
+      "failedTest": "signs with leaf q again after a rollback, and with the next leaf under a durable counter"
+    },
+    {
+      "name": "every signature is on the same message",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "aede4303fa66017df69bc0ca07714ce236d31d16093d4c08319db854a4e61d63",
+      "failedTest": "signs with leaf q again after a rollback, and with the next leaf under a durable counter"
+    },
+    {
+      "name": "the honest messages change",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "34858287736ff5f908a1671cf2e37cdd2bdc7e3c54368b7186218e0c6d7ffedf",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "a signature is reported under the wrong leaf",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "8797ddfa211b72534cef47acb92495f6bc12b272ccd8962bd13220d061d1ab3c",
+      "failedTest": "signs with leaf q again after a rollback, and with the next leaf under a durable counter"
+    },
+    {
+      "name": "info() withholds the public key",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "ef2711162cfeb0dce297023b826bc45c5a22b4ec493dfe1251ea34a19df58459",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "info() gives the wrong I",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "a522f1be367efd927bc52afc005721255a40a6f526b9809a41dbe2efb118504e",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "info() gives the wrong leaf",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "002ed9d2699e8e75df3ad5ca17d5dd7ff93b89708f98a9d060f8bdcc41c2304a",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "info() gives the wrong target",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "1c2176836504b7188d598b6799b566aeda7e7a07ee9edc4faa7cdc5527cbb5b5",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "info() states the wrong signature limit",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "4903d2684d2f3979e494a567681bc8a2940ab7d5b18e64fa23166efbe19f55d2",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "info() discloses the seed",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "c273c0a6b2a3a559fa2c621e9c55b5779678f75a1a5dedce75b446a8ac1ad6b0",
+      "failedTest": "pins the limits, the parameter set and the values that info() discloses"
+    },
+    {
+      "name": "a signature of the wrong length is judged",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "d55f50f7bcef06008c492622801501b6a18513024ce5a041fa5c6d51188607c1",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "a pair is quietly turned into its second value",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "51eb4e880bf73bb7f8412e0b54fe653a8bae08c87df6f6d098e50e290119e5d0",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "text gets the general message",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "1eb3d4395a6f294a5f1aa93140e382d2db1221a9b8800da97961d23eeb1c4016",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "no argument is refused",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "da68495b6669885d1db3a4b7ee3dfdb13db1f29a7dde51448b2e238ff5e7cc0c",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "info() accepts an argument",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "264ba2153e8e2e0a349e4d1f47efc09ee160da00f63cbde97161c314b6571b0a",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "next_signature() accepts an argument",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "b519f26d1ac9adfb58f7665ad090ad69ee02f4e6a6f3c1f2b59d7cd8610e9068",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "None counts as an argument",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "0e7ea86fcccb6d79b0c6c73c28af6c5d670d5ed212f1c88e0dad7ed8b37916cb",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "an empty list counts as an argument",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "e761e05a124d44eadd0cc22910276b8e1338c9cc4744a94a3fae62bd5797374c",
+      "failedTest": "stops the game on a wrong return type, an argument or too many calls"
+    },
+    {
+      "name": "a depth equal to the known one counts as out of reach",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "c2fc549ab5ae2087061643ffdb978b0ae95a453cee3830c5494fb7f86eff4c5e",
+      "failedTest": "judges the fixture forgeries as pyhsslms decided"
+    },
+    {
+      "name": "signatures from other leaves count as leaf q",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "43e51c4ad91f2544a155f4925779345a8fe8a9938f7d23f3656fd1b6cf2f8c28",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "a copied leak is not noticed",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "a78a2534754fbad5d735e3d6927b3ee605fe609c52e1f5c74a6530bb6c2a0a25",
+      "failedTest": "judges the fixture forgeries as pyhsslms decided"
+    },
+    {
+      "name": "the first byte of the type code is ignored",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "76f59d5ff0f26d398b4bd6679f1ba5e6034f9f6249d42d382cf15acf8485ab6f",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "a won game is explained as a loss",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "af54bc6054226234c5217d1d03faca53208c8be497f0cd3cb7f281d39e4fb155",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "every type code passes",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "0dc285b3dda33ebbd241010352e12703e58f22e495435984aa7d013a777bf7e4",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "a wrong value is not noticed",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "3314e12761a57e1501bb2ddeddd09fc6205cf928b6ba60763558012246f34964",
+      "failedTest": "judges the fixture forgeries as pyhsslms decided"
+    },
+    {
+      "name": "a durable loss advises more signatures from leaf q",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "a8883f731ae29fd5997a3f2991ed23a5d6322461718820ebf1741dcfaa2fe19a",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "the judge explains every game as a rollback",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "153ad7b7197025a5718f3cfffc2b5e8c0809beeb288d4bb6df2429aff6cac779",
+      "failedTest": "names the first thing that went wrong in plain words"
+    },
+    {
+      "name": "position 32 is not called a checksum position",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "3701520fe9b7d6459699e6686b3d9802df2075e8c715e4a2b32d9b63a2e01dc9",
+      "failedTest": "names positions 32 and 33 as checksum positions"
+    },
+    {
+      "name": "the record names the wrong exercise",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "d1d0bc70f309bb264d22b75dc6134af92cafb1da8efafd7e8da8f4966669b5c3",
+      "failedTest": "records the result of the game"
+    },
+    {
+      "name": "the record counts only leaf q",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "3148eaa317d9f3cbba2f92cba4558dbd1057a6dfd9da01c4e1fe0ba92aed888f",
+      "failedTest": "records the result of the game"
+    },
+    {
+      "name": "the record counts every leaf as leaf q",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "8890d59858354de047b2b6f27434f24cfd218018e0039a86bb6826901de132b0",
+      "failedTest": "records the result of the game"
+    },
+    {
+      "name": "the record names the wrong leaf",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "490a63aae1123bcc5415eaa39660e509a8ab75ef692065aa3e4a45d9f1f247af",
+      "failedTest": "records the result of the game"
+    },
+    {
+      "name": "the record names the wrong target",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "8f7825020fa3aa0540f6afc7ef01854e78310b380cdbd1acba7b90cef76e2761",
+      "failedTest": "records the result of the game"
+    },
+    {
+      "name": "the record drops the out-of-reach position",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "8ef68ecaebfe30b2772280c49a3b35b8dd4d70a10dac24b256006e60d8cf2ae0",
+      "failedTest": "records the result of the game"
+    },
+    {
+      "name": "the record invents a wrong-value position",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "3ab24ccc74462d9701a47c74792fed9fd577a7655e5da342ba4ca1af9983daa7",
+      "failedTest": "records the result of the game"
+    },
+    {
+      "name": "the record always says accept",
+      "file": "src/challenge/rollback-forgery.ts",
+      "artifactSha256": "9a99d81dbfa3b591f0cf14cc756f585d099be295efacda8fef7ab6d4b14632ac",
+      "failedTest": "records the result of the game"
+    }
+  ],
+  "allKilled": true
+}

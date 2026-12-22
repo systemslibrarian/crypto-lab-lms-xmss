@@ -160,12 +160,12 @@ body {
   grid-column: span 2;
 }
 
-h2 {
+h2:where(:not(#challenge *)) {
   margin: 0 0 8px;
   font-size: 1.12rem;
 }
 
-h3 {
+h3:where(:not(#challenge *)) {
   margin: 0 0 8px;
 }
 
@@ -191,7 +191,7 @@ h3 {
   gap: 8px;
 }
 
-label {
+label:where(:not(#challenge *)) {
   display: flex;
   flex-direction: column;
   gap: 5px;
@@ -199,14 +199,14 @@ label {
   font-size: 0.95rem;
 }
 
-input,
-textarea,
-button {
+input:where(:not(#challenge *)),
+textarea:where(:not(#challenge *)),
+button:where(:not(#challenge *)) {
   font: inherit;
 }
 
-input,
-textarea {
+input:where(:not(#challenge *)),
+textarea:where(:not(#challenge *)) {
   background: #0b1725;
   border: 1px solid var(--line-strong);
   color: var(--ink);
@@ -214,13 +214,13 @@ textarea {
   padding: 8px 10px;
 }
 
-textarea {
+textarea:where(:not(#challenge *)) {
   min-height: 120px;
   resize: vertical;
   width: 100%;
 }
 
-button {
+button:where(:not(#challenge *)) {
   /* #2f5679 measured 2.50:1 against the page (#080f17) and only 1.53:1 against
      the button's own gradient fill, so the control's visual boundary failed
      WCAG 1.4.11 on BOTH adjacent sides and sat in the non-text baseline as a
@@ -237,17 +237,17 @@ button {
   min-width: 44px;
 }
 
-button:hover:not(:disabled):not([aria-disabled="true"]) {
+button:where(:not(#challenge *)):hover:not(:disabled):not([aria-disabled="true"]) {
   border-color: var(--cyan);
 }
 
-button:disabled,
-button[aria-disabled="true"]:not(:focus-visible) {
+button:where(:not(#challenge *)):disabled,
+button:where(:not(#challenge *))[aria-disabled="true"]:not(:focus-visible) {
   opacity: 0.5;
 }
 
-button:disabled,
-button[aria-disabled="true"] {
+button:where(:not(#challenge *)):disabled,
+button:where(:not(#challenge *))[aria-disabled="true"] {
   cursor: not-allowed;
 }
 
@@ -417,7 +417,7 @@ button.warn {
   background: linear-gradient(180deg, #1a1320, #201526);
 }
 
-input[type='range'] {
+input:where(:not(#challenge *))[type='range'] {
   accent-color: var(--red);
   padding: 0;
   width: 100%;
@@ -487,7 +487,7 @@ input[type='range'] {
   font-size: 0.82rem;
 }
 
-.verdict {
+.verdict:where(:not(#challenge *)) {
   margin-top: 12px;
   border-radius: 10px;
   padding: 12px 14px;
@@ -495,7 +495,7 @@ input[type='range'] {
   line-height: 1.4;
 }
 
-.verdict:empty {
+.verdict:where(:not(#challenge *)):empty {
   display: none;
 }
 
@@ -816,7 +816,7 @@ input[type='range'] {
     gap: 10px;
   }
 
-  textarea {
+  textarea:where(:not(#challenge *)) {
     min-height: 80px;
   }
 }
@@ -850,3 +850,49 @@ input[type='range'] {
 #further-reading ul { padding-left: 1.25rem; }
 #further-reading li + li { margin-top: 0.9rem; }
 #further-reading a { color: var(--ink); text-decoration: underline; text-underline-offset: 0.12em; }
+
+/* ---- Student Challenge (the shared panel brings its own stylesheet) ---- */
+/* The shared stylesheet draws the frames of the callout and of the two badges with --accent, which this lab does not define. */
+.challenge-callout, #challenge { --accent: var(--cyan); }
+.challenge-callout {
+  margin: 0 0 14px;
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in oklab, var(--cyan) 10%, var(--panel));
+}
+.challenge-callout a { color: var(--cyan); font-weight: 700; text-underline-offset: 3px; }
+#challenge {
+  /* The shared panel reads these names. They point at this lab's own colours. */
+  --student-accent: var(--cyan);
+  --student-accent-hover: var(--cyan);
+  --student-accent-ink: #04121c;
+  --student-bg: #0b1725;
+  --student-bg-raised: var(--panel-2);
+  --student-surface: var(--panel);
+  --student-surface-2: var(--panel-2);
+  --student-surface-3: var(--line);
+  --student-border: var(--line);
+  --student-border-strong: var(--line-strong);
+  --student-text: var(--ink);
+  --student-text-dim: var(--ink);
+  --student-text-muted: var(--muted);
+  --student-neutral: var(--muted);
+  --student-neutral-bg: var(--panel-2);
+  --student-ok: var(--green);
+  --student-ok-bg: color-mix(in srgb, var(--green) 10%, var(--panel));
+  --student-ok-ink: var(--ink);
+  --student-warning: var(--amber);
+  --student-warning-bg: color-mix(in srgb, var(--amber) 10%, var(--panel));
+  --student-alarm: var(--red);
+  --student-alarm-bg: color-mix(in srgb, var(--red) 14%, var(--panel));
+  --student-alarm-ink: #ffd0db;
+  --student-display: 'Space Grotesk', 'Avenir Next', 'Futura', 'Segoe UI', sans-serif;
+  --student-mono: 'IBM Plex Mono', 'Consolas', monospace;
+  margin-top: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  /* The sticky Crypto Lab bar stays on top; a link to #challenge lands below it. */
+  scroll-margin-top: 5rem;
+}
