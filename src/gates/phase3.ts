@@ -28,7 +28,7 @@ function logPass(message: string): void {
  * It is what caught the conformance bug. hss.ts prepended u32(levelUsed) to the child
  * public key the parent signs, where RFC 8554 Section 5.3 defines that serialization
  * with no such prefix, and wrote the active leaf-tree index into the leading u32 where
- * Section 6.1 defines Nspk. Both survived every round-trip test in this suite, because
+ * Section 6.2 defines Nspk. Both survived every round-trip test in this suite, because
  * the signer and the verifier made the same two assumptions.
  */
 async function rfc8554TestCase1(): Promise<void> {

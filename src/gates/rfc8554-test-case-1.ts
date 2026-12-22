@@ -17,7 +17,7 @@
  * characters and so silently dropped the message's final line, `2e0a`, giving 160 bytes
  * where Appendix F shows 162. The truncated message made the leaf signature fail to
  * verify, which read exactly like a defect in this lab. The three lengths now agree
- * with the structures RFC 8554 Sections 3.3, 5.3 and 6.1 define:
+ * with the structures RFC 8554 Sections 3.3, 5.3, 6.1 and 6.2 define:
  *
  *   public key  60 = u32(levels) + u32(LMS type) + u32(LM-OTS type) + I(16) + K(32)
  *   message    162 = ten 16-byte lines plus `2e0a`, the Tenth Amendment with a newline

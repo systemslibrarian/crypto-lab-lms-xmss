@@ -9,6 +9,11 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(page.getByRole('button', { name: 'Generate HSS Keypair' })).toBeVisible();
   await page.getByRole('button', { name: 'Generate HSS Keypair' }).click();
   await expect(page.locator('#hss-progress')).toHaveText('Ready', { timeout: 220_000 });
+  const state = page.locator('#hss-state');
+  await expect(state).toContainText('Root certification slots consumed 1 / 32');
+  await expect(state).toContainText('Active child message slots consumed 0 / 1024');
+  await expect(state).toContainText('Total remaining 32768');
+  await expect(page.getByRole('link', { name: 'RFC 8554 §6.2' })).toHaveAttribute('href', /#section-6.2$/);
   await page.locator('#hss-message').fill('Library firmware\nnotice');
   const sign = page.getByRole('button', { name: 'Sign with HSS' });
   await page.evaluate(() => {
@@ -33,8 +38,10 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   expect(await preview.getAttribute('role')).toBeNull();
   await expect(sign).toBeEnabled();
   await expect(sign).toBeFocused();
-  await expect(page.locator('#hss-state')).toContainText('Leaf q 1 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Active child message slots consumed 1 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Message slots unavailable 1');
+  await expect(state).toContainText('Root certification slots consumed 1 / 32');
+  await expect(state).toContainText('Total remaining 32767');
   await message.fill('Revised library firmware notice');
   await expect(result).toBeEmpty();
   await expect(preview).toBeEmpty();
@@ -65,7 +72,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await page.evaluate(() => window.dispatchEvent(new Event('fail-replacement-keygen')));
   await expect(page.locator('#hss-progress')).toHaveText('Key generation failed. Previous HSS keypair is still active.');
   await expect(result).toBeEmpty();
-  await expect(page.locator('#hss-state')).toContainText('Leaf q 1 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Active child message slots consumed 1 / 1024');
 
   await page.evaluate(() => {
     const original = crypto.subtle.digest;
@@ -77,12 +84,12 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await page.getByRole('button', { name: 'Sign with HSS' }).click();
   await expect(result).toHaveText('Signing stopped. No signature is shown. 1 message slot became unavailable. Sign again with the next available slot.');
   await expect(page.locator('#hss-state')).toContainText('Message slots unavailable 2');
-  await expect(page.locator('#hss-state')).toContainText('Leaf q 2 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Active child message slots consumed 2 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Total remaining 32766');
 
   await page.getByRole('button', { name: 'Sign with HSS' }).click();
   await expect(result).toHaveText('Signature generated and verified for the current message.');
-  await expect(page.locator('#hss-state')).toContainText('Leaf q 3 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Active child message slots consumed 3 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Total remaining 32765');
 
   await page.evaluate(() => {
@@ -101,10 +108,10 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await page.evaluate(() => window.dispatchEvent(new Event('finish-edited-hss')));
   await expect(result).toHaveText('The earlier request finished. 1 message slot became unavailable. Sign again to check the edited message.');
   await expect(preview).toBeEmpty();
-  await expect(page.locator('#hss-state')).toContainText('Leaf q 4 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Active child message slots consumed 4 / 1024');
   await sign.press('Enter');
   await expect(result).toHaveText('Signature generated and verified for the current message.');
-  await expect(page.locator('#hss-state')).toContainText('Leaf q 5 / 1024');
+  await expect(page.locator('#hss-state')).toContainText('Active child message slots consumed 5 / 1024');
 });
 
 for (const scheme of ['LMS', 'HSS']) {

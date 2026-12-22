@@ -158,7 +158,7 @@ async function signOnActiveTree(message: Uint8Array, privateKey: HSSPrivateKey):
   const leafSig = await lmsSign(message, privateKey.activeLeafLMSKey);
 
   return concatBytes(
-    /* RFC 8554 Section 6.1: an HSS signature opens with Nspk, the number of signed
+    /* RFC 8554 Section 6.2: an HSS signature opens with Nspk, the number of signed
        public keys it carries — L - 1, so 1 for this two-level hierarchy. It used to
        carry `levelUsed`, the active leaf-tree index: a different quantity that merely
        also equals 1 once the second leaf tree is in use, which is what made the bug
