@@ -142,6 +142,8 @@ These October 2026 preprints are theoretical and attack-model-conditional. They 
 
 - **LMS and HSS.** D. McGrew, M. Curcio, S. Fluhrer. Leighton-Micali Hash-Based Signatures. RFC 8554, 2019. [doi:10.17487/RFC8554](https://doi.org/10.17487/RFC8554). The algorithm and encoding reference for the lab’s LMS and HSS signer.
 - **XMSS comparison.** A. Huelsing, D. Butin, S. Gazdag, J. Rijneveld, A. Mohaisen. XMSS: eXtended Merkle Signature Scheme. RFC 8391, 2018. [doi:10.17487/RFC8391](https://doi.org/10.17487/RFC8391). The defining XMSS specification for the comparison; the browser signer implements LMS and HSS.
+- **SHA-256 function specification.** National Institute of Standards and Technology (US). Secure Hash Standard (SHS). FIPS 180-4, NIST, 2015. [doi:10.6028/NIST.FIPS.180-4](https://doi.org/10.6028/NIST.FIPS.180-4). The SHA-256 function specification underlying the implemented LM-OTS, LMS and HSS operations. RFC 8554 separately specifies the signature formats, prefixes and tree rules.
+- **Stateful-signature deployment profile.** David A. Cooper, Daniel C. Apon, Quynh H. Dang, Michael S. Davidson, Morris J. Dworkin, Carl A. Miller. Recommendation for Stateful Hash-Based Signature Schemes. NIST SP 800-208, 2020. [doi:10.6028/NIST.SP.800-208](https://doi.org/10.6028/NIST.SP.800-208). The normative NIST deployment profile for the stateful signature families compared here. It explains why signing-state protection is an operational requirement; the demo’s in-memory counter does not establish module conformance.
 
 <!-- END GENERATED FURTHER READING -->
 
