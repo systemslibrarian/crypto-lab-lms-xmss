@@ -2,6 +2,49 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { createHash } from 'node:crypto';
 
+test('pending comparison keeps keyboard focus and retires an edited draft', async ({ page }) => {
+  test.setTimeout(220_000);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await page.goto('./');
+  const panel = page.locator('#exhibit-ots');
+  const compare = panel.getByRole('button', { name: 'Compare chain depths' });
+  const status = panel.getByRole('status');
+  const chains = panel.locator('#ots-chains');
+
+  await page.getByRole('button', { name: 'Generate LMS Keypair' }).click();
+  await expect(compare).toBeEnabled({ timeout: 180_000 });
+  await page.evaluate(() => {
+    const digest = crypto.subtle.digest.bind(crypto.subtle);
+    crypto.subtle.digest = async (algorithm, data) => {
+      crypto.subtle.digest = digest;
+      await new Promise<void>(resolve => {
+        window.addEventListener('finish-classroom-comparison', () => resolve(), { once: true });
+      });
+      return digest(algorithm, data);
+    };
+  });
+  await compare.press('Enter');
+  await expect(status).toHaveText('Comparing the displayed messages.');
+  await expect(compare).toBeFocused();
+  await expect(compare).toHaveAttribute('aria-disabled', 'true');
+  await expect(chains).toBeEmpty();
+
+  await panel.getByRole('textbox', { name: 'Example message A' }).fill('Updated classroom example');
+  await expect(status).toHaveText('The earlier comparison is finishing. Its results will stay hidden.');
+  await page.evaluate(() => window.dispatchEvent(new Event('finish-classroom-comparison')));
+  await expect(compare).toBeEnabled();
+  await expect(chains).toBeEmpty();
+  await expect(status).toHaveText('Compare the current messages to see their chain depths.');
+
+  await compare.press('Enter');
+  await expect(status).toContainText('For these randomized inputs');
+  await expect(compare).toBeFocused();
+  await expect(panel.locator('.chain-row')).toHaveCount(10);
+  const axe = await new AxeBuilder({ page }).include('#exhibit-ots')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze();
+  expect(axe.violations).toEqual([]);
+});
+
 test('LM-OTS comparison shows digest and checksum depths without signing', async ({ page }) => {
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 390, height: 900 });

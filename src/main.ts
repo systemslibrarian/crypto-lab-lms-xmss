@@ -460,7 +460,9 @@ function retireOtsComparison(): void {
   const note = document.querySelector<HTMLElement>('#ots-note');
   const chains = document.querySelector<HTMLElement>('#ots-chains');
   if (note) {
-    note.textContent = 'Compare the current messages to see their chain depths.';
+    note.textContent = otsComparing && !lmsKeyGenerating
+      ? 'The earlier comparison is finishing. Its results will stay hidden.'
+      : 'Compare the current messages to see their chain depths.';
     note.className = 'note';
   }
   chains?.replaceChildren();
@@ -471,7 +473,6 @@ async function handleOtsDemo(): Promise<void> {
   const chains = document.querySelector<HTMLDivElement>('#ots-chains');
   const inputA = document.querySelector<HTMLTextAreaElement>('#ots-msg-a');
   const inputB = document.querySelector<HTMLTextAreaElement>('#ots-msg-b');
-  const btn = document.querySelector<HTMLButtonElement>('#btn-ots-demo');
   if (!note || !chains || !inputA || !inputB || lmsKeyGenerating || otsComparing) return;
 
   if (!lmsPrivateKey) {
@@ -485,7 +486,8 @@ async function handleOtsDemo(): Promise<void> {
   const messageA = textEncoder.encode(inputA.value);
   const messageB = textEncoder.encode(inputB.value);
   otsComparing = true;
-  setButtonBusy(btn, true, 'Comparing...');
+  updatePrerequisiteGates();
+  note.textContent = 'Comparing the displayed messages.';
   try {
     const I = lmsPrivateKey.I;
     const q = OTS_DEMO_INDEX;
@@ -539,7 +541,9 @@ async function handleOtsDemo(): Promise<void> {
     note.className = 'note critical';
   } finally {
     otsComparing = false;
-    setButtonBusy(btn, false);
+    if (revision !== otsComparisonRevision && !lmsKeyGenerating) {
+      note.textContent = 'Compare the current messages to see their chain depths.';
+    }
     updatePrerequisiteGates();
   }
 }
@@ -695,7 +699,11 @@ function updatePrerequisiteGates(): void {
     forgeBtn.disabled = !ready || lmsKeyGenerating || forgeRunning;
     forgeBtn.title = ready ? '' : 'Run Exhibit 1 (Generate LMS Keypair) first';
   }
-  if (otsBtn) otsBtn.disabled = !ready || lmsKeyGenerating || otsComparing;
+  if (otsBtn) {
+    otsBtn.disabled = !ready || lmsKeyGenerating;
+    if (otsComparing) otsBtn.setAttribute('aria-disabled', 'true');
+    else otsBtn.removeAttribute('aria-disabled');
+  }
   if (prereq) {
     prereq.hidden = ready;
   }
