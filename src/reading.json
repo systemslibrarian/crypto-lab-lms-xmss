@@ -8,6 +8,38 @@
     "note": "The algorithm and encoding reference for the lab’s LMS and HSS signer."
   },
   {
+    "label": "Original Merkle tree signature paper",
+    "citation": "R. C. Merkle. A Certified Digital Signature. Advances in Cryptology — CRYPTO ’89 Proceedings, pp. 218-238, Springer, 1990.",
+    "doi": "10.1007/0-387-34805-0_21",
+    "catalogId": "CL14643",
+    "checkedUtc": "2026-12-23",
+    "note": "Merkle’s digital signature built from a one-way function alone, with one-time signatures whose public keys are authenticated by a tree of hashes: the idea behind the LMS tree of Exhibit 1 and the authentication path of Exhibit 4."
+  },
+  {
+    "label": "Attack on a reused one-time key",
+    "citation": "L. Groot Bruinderink, A. Hülsing. “Oops, I Did It Again” – Security of One-Time Signatures Under Two-Message Attacks. Selected Areas in Cryptography – SAC 2017, pp. 299-322, Springer, 2017.",
+    "doi": "10.1007/978-3-319-72565-9_15",
+    "catalogId": "CL3466",
+    "checkedUtc": "2026-12-23",
+    "note": "Studies how much security a one-time signature keeps when one key signs two messages: the reuse that Exhibit 5 turns into a forgery and that the Challenge asks you to exploit."
+  },
+  {
+    "label": "Managing signer state",
+    "citation": "D. A. McGrew, P. Kampanakis, S. R. Fluhrer, S.-L. Gazdag, D. Butin, J. Buchmann. State Management for Hash-Based Signatures. Security Standardisation Research – SSR 2016, pp. 244-260, Springer, 2016.",
+    "doi": "10.1007/978-3-319-49100-4_11",
+    "catalogId": "CL3467",
+    "checkedUtc": "2026-12-23",
+    "note": "Examines how a stateful hash-based signer keeps track of the one-time keys it has used: the state that Exhibit 2 reserves, that the Challenge’s rolled-back signer loses and that its durable counter keeps."
+  },
+  {
+    "label": "Fault attack on Winternitz signatures",
+    "citation": "A. Wagner, V. Wesselkamp, F. Oberhansl, M. Schink, E. Strieder. Faulting Winternitz One-Time Signatures to Forge LMS, XMSS, or SPHINCS+ Signatures. Post-Quantum Cryptography – PQCrypto 2023, pp. 658-687, Springer, 2023.",
+    "doi": "10.1007/978-3-031-40003-2_24",
+    "catalogId": "CL3402",
+    "checkedUtc": "2026-12-23",
+    "note": "Shows how faults injected into Winternitz one-time signature computations can be used to forge LMS, XMSS and SPHINCS+ signatures: the physical-fault risk named in Exhibit 7’s note on exposed devices."
+  },
+  {
     "citation": "A. Huelsing, D. Butin, S. Gazdag, J. Rijneveld, A. Mohaisen. XMSS: eXtended Merkle Signature Scheme. RFC 8391, 2018.",
     "doi": "10.17487/RFC8391",
     "catalogId": "CL30746",

@@ -94,14 +94,6 @@ npm install
 npm run dev
 ```
 
-## Related Demos
-
-- [crypto-lab-lms-ledger](https://systemslibrarian.github.io/crypto-lab-lms-ledger/) — sibling LMS/HSS demo focused on key-state management.
-- [crypto-lab-sphincs-ledger](https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/) — stateless hash-based signatures (FIPS 205).
-- [crypto-lab-merkle-vault](https://systemslibrarian.github.io/crypto-lab-merkle-vault/) — Merkle tree construction and inclusion proofs.
-- [crypto-lab-falcon-seal](https://systemslibrarian.github.io/crypto-lab-falcon-seal/) — NTRU lattice signatures for contrast.
-- [crypto-lab-dilithium-seal](https://systemslibrarian.github.io/crypto-lab-dilithium-seal/) — ML-DSA lattice-based signatures (FIPS 204).
-
 ## How the Forgery Works
 
 Winternitz hash chains are one-way: a chain value at depth `d` can be advanced to any depth `≥ d`, but never reversed. A single LM-OTS signature reveals, for each of the 34 positions, the chain value at the depth that message required. Reuse the same index across `k` messages and the attacker learns each position's value at the *lowest* depth seen across all of them. The checksum that normally blocks single-signature forgery is overcome by grinding the signature randomizer `C` until a chosen message's required depths all sit at or above the known depths — then each position is rebuilt by chaining forward. The result reconstructs the real public key and verifies. See `src/forge.ts`; the attack is exercised end-to-end in `src/gates/phase4.ts`.
@@ -171,12 +163,6 @@ The Pages workflow runs the type-check, `npm test`, the build and `npm run test:
 publishes. Vitest is a development dependency used only for the Challenge tests in
 `src/challenge/`; the four gates still run with `tsx`.
 
----
-
-*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
-
-*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
-
 ## Hash construction and aggregate-use research
 
 Reliable state is necessary but not sufficient. Deployment choices must identify the exact hash variant and parameter set, message length and accepted format, aggregate signature counts across keys, and the resulting hash-block/hash-call budgets, alongside randomizer generation, domain separation and implementation quality.
@@ -190,7 +176,13 @@ These October 2026 preprints are theoretical and attack-model-conditional. They 
 
 <!-- BEGIN GENERATED FURTHER READING -->
 
+The research papers and specifications behind this lab: where each construction comes from, the attacks and analyses that test it, and the standards it follows. Each note says what that source adds to this lab.
+
 - **LMS and HSS.** D. McGrew, M. Curcio, S. Fluhrer. Leighton-Micali Hash-Based Signatures. RFC 8554, 2019. [doi:10.17487/RFC8554](https://doi.org/10.17487/RFC8554). The algorithm and encoding reference for the lab’s LMS and HSS signer.
+- **Original Merkle tree signature paper.** R. C. Merkle. A Certified Digital Signature. Advances in Cryptology — CRYPTO ’89 Proceedings, pp. 218-238, Springer, 1990. [doi:10.1007/0-387-34805-0_21](https://doi.org/10.1007/0-387-34805-0_21). Merkle’s digital signature built from a one-way function alone, with one-time signatures whose public keys are authenticated by a tree of hashes: the idea behind the LMS tree of Exhibit 1 and the authentication path of Exhibit 4.
+- **Attack on a reused one-time key.** L. Groot Bruinderink, A. Hülsing. “Oops, I Did It Again” – Security of One-Time Signatures Under Two-Message Attacks. Selected Areas in Cryptography – SAC 2017, pp. 299-322, Springer, 2017. [doi:10.1007/978-3-319-72565-9_15](https://doi.org/10.1007/978-3-319-72565-9_15). Studies how much security a one-time signature keeps when one key signs two messages: the reuse that Exhibit 5 turns into a forgery and that the Challenge asks you to exploit.
+- **Managing signer state.** D. A. McGrew, P. Kampanakis, S. R. Fluhrer, S.-L. Gazdag, D. Butin, J. Buchmann. State Management for Hash-Based Signatures. Security Standardisation Research – SSR 2016, pp. 244-260, Springer, 2016. [doi:10.1007/978-3-319-49100-4_11](https://doi.org/10.1007/978-3-319-49100-4_11). Examines how a stateful hash-based signer keeps track of the one-time keys it has used: the state that Exhibit 2 reserves, that the Challenge’s rolled-back signer loses and that its durable counter keeps.
+- **Fault attack on Winternitz signatures.** A. Wagner, V. Wesselkamp, F. Oberhansl, M. Schink, E. Strieder. Faulting Winternitz One-Time Signatures to Forge LMS, XMSS, or SPHINCS+ Signatures. Post-Quantum Cryptography – PQCrypto 2023, pp. 658-687, Springer, 2023. [doi:10.1007/978-3-031-40003-2_24](https://doi.org/10.1007/978-3-031-40003-2_24). Shows how faults injected into Winternitz one-time signature computations can be used to forge LMS, XMSS and SPHINCS+ signatures: the physical-fault risk named in Exhibit 7’s note on exposed devices.
 - **XMSS comparison.** A. Huelsing, D. Butin, S. Gazdag, J. Rijneveld, A. Mohaisen. XMSS: eXtended Merkle Signature Scheme. RFC 8391, 2018. [doi:10.17487/RFC8391](https://doi.org/10.17487/RFC8391). The defining XMSS specification for the comparison; the browser signer implements LMS and HSS.
 - **SHA-256 function specification.** National Institute of Standards and Technology (US). Secure Hash Standard (SHS). FIPS 180-4, NIST, 2015. [doi:10.6028/NIST.FIPS.180-4](https://doi.org/10.6028/NIST.FIPS.180-4). The SHA-256 function specification underlying the implemented LM-OTS, LMS and HSS operations. RFC 8554 separately specifies the signature formats, prefixes and tree rules.
 - **Stateful-signature deployment profile.** David A. Cooper, Daniel C. Apon, Quynh H. Dang, Michael S. Davidson, Morris J. Dworkin, Carl A. Miller. Recommendation for Stateful Hash-Based Signature Schemes. NIST SP 800-208, 2020. [doi:10.6028/NIST.SP.800-208](https://doi.org/10.6028/NIST.SP.800-208). The normative NIST deployment profile for the stateful signature families compared here. It explains why signing-state protection is an operational requirement; the demo’s in-memory counter does not establish module conformance.
@@ -198,3 +190,21 @@ These October 2026 preprints are theoretical and attack-model-conditional. They 
 <!-- END GENERATED FURTHER READING -->
 
 The page and this list share `src/reading.json`. Run `npm run reading:write` in the application directory after editing it; the build runs `npm run reading:check`. [The verification record](docs/doi-verification.json) records bibliographic metadata and editions. Existing cryptographic code and dated research claims are unchanged.
+
+## Related demos
+
+<!-- BEGIN GENERATED RELATED DEMOS -->
+
+- [LMS Ledger](https://systemslibrarian.github.io/crypto-lab-lms-ledger/)
+- [SPHINCS+ Ledger](https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/)
+- [Merkle Vault](https://systemslibrarian.github.io/crypto-lab-merkle-vault/)
+- [Falcon Seal](https://systemslibrarian.github.io/crypto-lab-falcon-seal/)
+- [Dilithium Seal](https://systemslibrarian.github.io/crypto-lab-dilithium-seal/)
+
+<!-- END GENERATED RELATED DEMOS -->
+
+---
+
+*Part of the [Crypto Lab](https://crypto-lab.systemslibrarian.dev/) suite.*
+
+*"So whether you eat or drink or whatever you do, do it all for the glory of God." — 1 Corinthians 10:31*
