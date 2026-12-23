@@ -92,7 +92,7 @@
       "metadataSource": "https://api.openalex.org/works/doi:10.1007/0-387-34805-0_21",
       "checkedUtc": "2026-12-23",
       "catalogIdentityStatus": "Exact DOI and title matched against the Master Catalog and OpenAlex on 2026-12-23.",
-      "abstractCheck": "OpenAlex dates the Springer eBook record 2007; the proceedings of CRYPTO ’89 appeared in 1990. The catalog row has no year or authors. OpenAlex has no abstract; the note stays with the title and the scheme the paper describes."
+      "abstractCheck": "OpenAlex dates the Springer eBook record 2007; the proceedings of CRYPTO ’89 appeared in 1990. The catalog row has no year or authors. OpenAlex has no abstract, so the note names only the tree signature the paper is cited for and its place in this lab; an earlier wording about building it from a one-way function alone was dropped on 2026-12-23 because no source here confirms it."
     },
     {
       "doi": "10.1007/978-3-319-72565-9_15",
@@ -110,7 +110,7 @@
       "metadataSource": "https://api.openalex.org/works/doi:10.1007/978-3-319-72565-9_15",
       "checkedUtc": "2026-12-23",
       "catalogIdentityStatus": "Exact DOI and title matched against the Master Catalog and OpenAlex on 2026-12-23.",
-      "abstractCheck": "OpenAlex has no abstract; the note stays with the title."
+      "abstractCheck": "OpenAlex has no abstract; the note stays with the title and the OpenAlex keywords (one-time signatures, hash-based signatures, key reuse)."
     },
     {
       "doi": "10.1007/978-3-319-49100-4_11",
@@ -196,7 +196,7 @@
         "doi": "10.1007/0-387-34805-0_21",
         "catalogId": "CL14643",
         "identityStatus": "Exact DOI and title matched against the Master Catalog and OpenAlex on 2026-12-23.",
-        "selectionReason": "Merkle’s digital signature built from a one-way function alone, with one-time signatures whose public keys are authenticated by a tree of hashes: the idea behind the LMS tree of Exhibit 1 and the authentication path of Exhibit 4."
+        "selectionReason": "Merkle’s signature system, in which a tree of hashes authenticates the public keys of many one-time signatures under one public key: the idea behind the LMS tree of Exhibit 1 and the authentication path of Exhibit 4."
       },
       {
         "doi": "10.1007/978-3-319-72565-9_15",

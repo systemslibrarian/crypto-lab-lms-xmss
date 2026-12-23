@@ -8,15 +8,15 @@
     "note": "The algorithm and encoding reference for the lab’s LMS and HSS signer."
   },
   {
-    "label": "Original Merkle tree signature paper",
+    "label": "Merkle’s tree signature paper",
     "citation": "R. C. Merkle. A Certified Digital Signature. Advances in Cryptology — CRYPTO ’89 Proceedings, pp. 218-238, Springer, 1990.",
     "doi": "10.1007/0-387-34805-0_21",
     "catalogId": "CL14643",
     "checkedUtc": "2026-12-23",
-    "note": "Merkle’s digital signature built from a one-way function alone, with one-time signatures whose public keys are authenticated by a tree of hashes: the idea behind the LMS tree of Exhibit 1 and the authentication path of Exhibit 4."
+    "note": "Merkle’s signature system, in which a tree of hashes authenticates the public keys of many one-time signatures under one public key: the idea behind the LMS tree of Exhibit 1 and the authentication path of Exhibit 4."
   },
   {
-    "label": "Attack on a reused one-time key",
+    "label": "Security after one-time key reuse",
     "citation": "L. Groot Bruinderink, A. Hülsing. “Oops, I Did It Again” – Security of One-Time Signatures Under Two-Message Attacks. Selected Areas in Cryptography – SAC 2017, pp. 299-322, Springer, 2017.",
     "doi": "10.1007/978-3-319-72565-9_15",
     "catalogId": "CL3466",
