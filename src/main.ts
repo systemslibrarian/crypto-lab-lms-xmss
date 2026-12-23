@@ -279,7 +279,7 @@ function setupLayout(): void {
           <div id="forge-sig" class="mono sig" role="status" aria-live="polite" aria-label="Forged classroom signature preview"></div>
         </section>
 
-        <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4">
+        <section class="panel" id="exhibit-4" aria-labelledby="h2-ex4" tabindex="-1">
           <h2 id="h2-ex4">Exhibit 6: HSS Hierarchy</h2>
           <p class="muted">The height-5 root has 32 slots for certifying child public keys. Each height-10 child has 1,024 message-signing slots. Together they allow up to 32,768 successful message signatures. Key generation may take several minutes. This exhibit signs one request at a time per HSS key so a child-tree rollover keeps each signature with its own certificate. It holds its allocation state in browser memory. A production signer needs durable state for both levels.</p>
           <p class="muted">The root signs each child public key once. Later HSS signatures from that child carry the same saved certificate and use a fresh child leaf to sign each message. Carrying an existing certificate uses no additional root leaf. <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-208.pdf#page=37">NIST SP 800-208 §8.1, note 9</a> requires signing each tree root only once and permits storing the resulting signature for reuse in the chain.</p>
@@ -1444,8 +1444,10 @@ const markCurrentExhibit = (): void => {
   let current = -1;
   let currentTop = -Infinity;
   stripTargets.forEach((target, i) => {
-    const top = target?.getBoundingClientRect().top ?? Infinity;
-    if (top > line) return;
+    if (!target) return;
+    const top = target.getBoundingClientRect().top;
+    const scrollMargin = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+    if (top > Math.max(line, scrollMargin + 1)) return;
     const tie = Math.abs(top - currentTop) < 2;
     if ((!tie && top > currentTop) || (tie && stripLinks[i]?.hash === location.hash)) {
       current = i;
