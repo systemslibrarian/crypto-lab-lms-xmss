@@ -1,74 +1,162 @@
-name: Publish reviewed LMS and XMSS HSS navigation
+name: Deploy to GitHub Pages
+
 on:
   push:
     branches: [main]
+  # The gate has to judge pull requests too, or auto-merge has nothing to wait
+  # on. Left deliberately unfiltered, exactly as the retired ci.yml had it: a
+  # `branches: [main]` filter here would stop gating PRs that target any other
+  # base, which is a shrink in coverage.
+  pull_request:
+  # Required by the post-merge dispatch in dependabot-auto-merge below.
+  workflow_dispatch:
+
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
 concurrency:
-  group: pages-lms-xmss-reviewed-hss-jump
-  cancel-in-progress: false
+  # Keyed by ref, NOT a bare `pages`: now that pull_request is a trigger, a bare
+  # group would let a PR run cancel a live main deploy, and a `cancelled` run
+  # ships nothing while looking like nothing went wrong.
+  group: pages-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  browser:
+  build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          fetch-depth: 2
-          persist-credentials: false
-      - name: Verify exact source and reviewed parent
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: No reviewed-release bypass in any workflow
+        # Fleet rule, 2026-11-30, reason corrected the same day. A one-time
+        # "reviewed release" path swapped the ordinary gate for a narrower
+        # substitute, so a green Pages run proved nothing about the unit,
+        # accessibility or mutation suites. This step greps the CHECKOUT, which is
+        # the point of putting it here: the sweep that removed those paths greped
+        # working trees last fetched eleven days earlier, so it read 41 labs as
+        # clean whose pins were already upstream and left 19 more carrying a live
+        # bypass on main. An earlier version of this comment blamed the publisher
+        # for re-adding them within hours; that was this sweep's own stale-clone
+        # error, not a re-add. The bracket in each pattern stops this step matching
+        # its own source.
         run: |
           set -euo pipefail
-          test "$(git rev-parse HEAD^)" = "5184d3cf1626a93037cb72414ed05b10ae6ad5cb"
-          git diff --name-only HEAD^ HEAD | LC_ALL=C sort > /tmp/lms-changed-paths
-          printf "%s\n" .github/workflows/deploy.yml e2e/hss-navigation.spec.ts src/main.ts | diff - /tmp/lms-changed-paths
-          test "$(git rev-parse HEAD:e2e/hss-navigation.spec.ts)" = "00eea651524eba74c97b21332e63febe77d00bae"
-          test "$(git rev-parse HEAD:src/main.ts)" = "c80195766b5ebeab0a2436de13bd442f85d1bbc5"
-          git show HEAD^:.github/workflows/deploy.yml > .github/workflows/deploy.yml
-          test "$(git hash-object .github/workflows/deploy.yml)" = "910826c26fae284f88aeb6c9fa46b95505415d07"
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
+          if grep -rInE '[R]EVIEWED_FIX|[R]EVIEWED_PRESENTATION|[c]lassroom_release' .github/workflows; then
+            echo "::error::a reviewed-release flag is back in a workflow - the ordinary gate must not be skippable"
+            exit 1
+          fi
+          if grep -rInE 'github\.event\.[b]efore' .github/workflows; then
+            echo "::error::a push-range commit pin is back in a workflow - same mechanism, no name"
+            exit 1
+          fi
+      - name: Setup Node
+        uses: actions/setup-node@v7
         with:
-          node-version: '24.24.0'
-      - run: npm ci --no-audit --no-fund
-      - run: npm run build
-      - run: npm exec -- playwright install --with-deps chromium --only-shell
-      - name: Verify exhibit navigation and accessibility
-        run: npm exec -- playwright test --project=chromium --workers=2 --retries=0 --grep 'the HSS jump focuses|honest HSS signing clears evidence' 
-      - name: Record and verify exact Pages payload
-        run: |
-          set -euo pipefail
-          cat > /tmp/lms-approved-sha256 <<'CHECKSUMS'
-          56a3c627d3f4099ccd7d5a77c8d4968c07d269664c5c6a8f63deb33d91a02d24  ./assets/index-Q6KqmMga.css
-          73e16948b937dff90240ac8df0957f6de11f2fde5f132535cdbac930ee5fac62  ./assets/index-u8i_c0ae.js
-          e555c4066e09f59c78ccb69e8e808afcd1740171e92f972ffc7f05ce72fb383f  ./assets/runtime-B6hpmwT-.js
-          61bc9a161de58248288e6905425d7180f0624c2865007b97d763fdac12043a66  ./favicon.svg
-          b45fa506195cfcdef406ba9f0c77b36ddc1a7c224040926ec70abc2fdea7b93a  ./icons.svg
-          9aef22cf2e36e7f9a600ede2979ef7ea4f67bf0a57c3eb0ecf29dc9f6aa17baf  ./index.html
-          97be6e87dc1dfe73954928f649daa84504aae109935b088b122e533d9506039e  ./lms-xmss-python-kit.zip
-          8cbda7522cdf03a2d5590a0bf2fe6d3c5bd60539481af157273c555862ee888d  ./pyodide/pyodide-lock.json
-          22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972  ./pyodide/pyodide.asm.mjs
-          e14d49ceca9b4a0e274ea918f3a898de2d3880b6e5573a6cfe1a2267ecc70329  ./pyodide/pyodide.asm.wasm
-          f126304e074782d62ef847d3f2d6c4e89872fa265b6d0e5ec8abdcb0699caf3d  ./pyodide/pyodide.mjs
-          2bd3394a145bfbbe5bbc9d9d6ab9136abbb986c6fef6c142b3a2962227aa5c28  ./pyodide/python_stdlib.zip
-          CHECKSUMS
-          (cd dist && sha256sum -c /tmp/lms-approved-sha256)
-          test "$(find dist -type f | wc -l)" -eq 12
-          node -e 'process.stdout.write(JSON.stringify({sha: process.env.GITHUB_SHA, run: process.env.GITHUB_RUN_ID})+"\n")' > dist/deployment.json
-          (cd dist && find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum) > /tmp/lms-build-sha256
-          cp /tmp/lms-build-sha256 dist/reviewed-sha256.txt
-          (cd dist && sha256sum -c reviewed-sha256.txt)
-      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type-check
+        run: npm run typecheck
+
+      - name: Crypto correctness gates (RFC 8554 vectors + reuse-forgery)
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
+
+      - name: Accessibility gate (axe-core, WCAG A/AA)
+        run: npm run test:a11y
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v5
         with:
-          path: dist
+          path: ./dist
+
   deploy:
-    needs: browser
-    runs-on: ubuntu-latest
-    permissions:
-      pages: write
-      id-token: write
+    # `!= 'pull_request'`, never `== 'push'`: the two read as equivalent but
+    # `== 'push'` also skips workflow_dispatch, which would disable the
+    # post-merge dispatch this whole mechanism depends on. Safe to gate here
+    # because build and deploy are separate jobs -- gating a fused job off for
+    # pull requests would disable the PR gate itself.
+    if: github.event_name != 'pull_request'
+    needs: build
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
     steps:
-      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+      - name: Deploy to GitHub Pages
         id: deployment
+        uses: actions/deploy-pages@v5
+
+  # Dependabot only. `needs: build` names the SAME build job the deploy depends
+  # on, not a copy of it, so a bump can only merge itself once the exact gate
+  # that stands between main and the live site has gone green. This job used to
+  # live in ci.yml, whose gate ran neither the Playwright install nor the axe
+  # WCAG pass; a bump that satisfied only that lighter gate could merge itself,
+  # fail the heavier gate on the merge commit, and leave the site serving the
+  # old build with nothing red in between. Majors are excluded from the npm
+  # group in dependabot.yml -- the 2026-08-18 batch had to hold back 109 bumps
+  # and they were overwhelmingly majors (@noble v2 dropped export subpaths,
+  # TypeScript 7, vitest 4), so those still want a human.
+  dependabot-auto-merge:
+    needs: build
+    if: github.event_name == 'pull_request' && github.actor == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      actions: write   # required by the deploy dispatch; without it gh workflow run 403s
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@v3
+      # Majors wait for a human. `needs:` above already required the whole gate
+      # to pass, and that gate judges whether a bump works far better than its
+      # version number does -- but a green gate is not consent to a breaking
+      # change, so a semver-major is left open for someone to look at. Minor and
+      # patch still merge themselves.
+      - name: Merge any bump whose gate went green
+        if: steps.meta.outputs.update-type != 'version-update:semver-major'
+        # Retry: a sibling PR merging first moves main underneath us and GitHub
+        # rejects with "Base branch was modified". That is benign, so try again
+        # rather than failing the run over a race.
+        run: |
+          merged=""
+          for attempt in 1 2 3; do
+            if gh pr merge --squash --delete-branch "$PR_URL"; then
+              merged=1
+              break
+            fi
+            echo "merge attempt $attempt failed; base branch may have moved - retrying"
+            sleep 15
+          done
+          if [ -z "$merged" ]; then
+            echo "::warning::gate passed but the merge did not land after 3 attempts;"
+            echo "::warning::leaving this PR open - Dependabot will rebase and retry."
+            exit 0
+          fi
+          # A merge made with GITHUB_TOKEN raises no push event -- GitHub suppresses
+          # them so workflows cannot retrigger themselves -- so deploy would never run
+          # and the site would keep serving the previous build. Ask for it explicitly;
+          # a workflow_dispatch through the API is not suppressed. The dispatched run
+          # is the same gate-then-deploy pipeline, so a bad merge still ships nothing.
+          #
+          # The dispatched filename is this file, deploy.yml -- now the only workflow
+          # this repo has.
+          gh workflow run deploy.yml --repo "$GITHUB_REPOSITORY" --ref main \
+            || echo "::warning::deploy dispatch failed; run deploy.yml by hand"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
