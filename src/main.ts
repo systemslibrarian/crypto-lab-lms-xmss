@@ -104,7 +104,6 @@ function setButtonBusy(btn: HTMLButtonElement | null, busy: boolean, label?: str
 function setupLayout(): void {
   const app = APP as HTMLDivElement;
   app.innerHTML = `
-    <div class="shell">
       <main id="main-content">
       <header class="cl-hero">
         <div class="cl-hero-main">
@@ -118,6 +117,19 @@ function setupLayout(): void {
         </aside>
       </header>
       <aside class="challenge-callout" aria-label="Student challenge"><a href="#challenge">🎯 Challenge — write your own attack in Python and measure it →</a></aside>
+
+      <nav class="exhibit-strip" aria-label="Exhibits">
+        <ol role="list">
+          <li><a class="exhibit-strip-item" href="#exhibit-1"><span class="exhibit-strip-num" aria-hidden="true">01</span> Merkle Tree of OTS Keys</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-2"><span class="exhibit-strip-num" aria-hidden="true">02</span> Signing Consumes State</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-ots"><span class="exhibit-strip-num" aria-hidden="true">03</span> Inside One OTS &mdash; the Winternitz Chain</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-auth"><span class="exhibit-strip-num" aria-hidden="true">04</span> Authentication Path Walk</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-forgery"><span class="exhibit-strip-num" aria-hidden="true">05</span> Index Reuse &rarr; Live Forgery</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-4"><span class="exhibit-strip-num" aria-hidden="true">06</span> HSS Hierarchy</a></li>
+          <li><a class="exhibit-strip-item" href="#exhibit-5"><span class="exhibit-strip-num" aria-hidden="true">07</span> When Stateful Signatures Win</a></li>
+          <li><a class="exhibit-strip-item" href="#challenge"><span class="exhibit-strip-num" aria-hidden="true">08</span> Challenge</a></li>
+        </ol>
+      </nav>
 
       <section class="framing" aria-label="How to read this demo">
         <p class="framing-lead">
@@ -321,12 +333,6 @@ function setupLayout(): void {
       </div>
       </main>
     <section id="challenge" class="challenge-shell" aria-label="Challenge"></section>
-<footer style="margin-top:3rem;padding:2rem 1rem;border-top:1px solid rgba(128,128,128,.25);text-align:center;font-size:.85rem;line-height:1.9;opacity:.85;font-family:ui-monospace,Menlo,Consolas,monospace">
-  <div><strong>Related demos:</strong> <a href="https://systemslibrarian.github.io/crypto-lab-lms-ledger/" style="color:#35d6bb">lms-ledger</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-sphincs-ledger/" style="color:#35d6bb">sphincs-ledger</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-merkle-vault/" style="color:#35d6bb">merkle-vault</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-falcon-seal/" style="color:#35d6bb">falcon-seal</a> &middot; <a href="https://systemslibrarian.github.io/crypto-lab-dilithium-seal/" style="color:#35d6bb">dilithium-seal</a></div>
-  <div style="margin-top:.5rem"><a href="https://github.com/systemslibrarian/crypto-lab-lms-xmss" style="color:#35d6bb">Source on GitHub</a> &middot; <a href="https://crypto-lab.systemslibrarian.dev/" style="color:#35d6bb">More crypto-lab demos</a></div>
-  <div style="margin-top:.75rem;opacity:.75">&ldquo;So whether you eat or drink or whatever you do, do it all for the glory of God.&rdquo; &mdash; 1 Corinthians 10:31</div>
-</footer>
-    </div>
   `;
 }
 
@@ -1424,3 +1430,38 @@ if (challenge) {
   openOldLinks();
   window.addEventListener('hashchange', openOldLinks);
 }
+
+// Exhibit strip: underline the cell of the exhibit being read.
+const stripLinks = [...document.querySelectorAll<HTMLAnchorElement>('.exhibit-strip-item')];
+const stripTargets = stripLinks.map((link) => document.getElementById(decodeURIComponent(link.hash.slice(1))));
+let stripFrame = 0;
+const markCurrentExhibit = (): void => {
+  stripFrame = 0;
+  // An exhibit is current once its top has passed just under the sticky top bar.
+  const line = (document.querySelector('.cl-topbar')?.getBoundingClientRect().bottom ?? 0) + 32;
+  // Exhibits 1 and 2 sit side by side on a wide screen, so their tops tie: then the one named in the URL wins,
+  // or else the first of the row.
+  let current = -1;
+  let currentTop = -Infinity;
+  stripTargets.forEach((target, i) => {
+    const top = target?.getBoundingClientRect().top ?? Infinity;
+    if (top > line) return;
+    const tie = Math.abs(top - currentTop) < 2;
+    if ((!tie && top > currentTop) || (tie && stripLinks[i]?.hash === location.hash)) {
+      current = i;
+      currentTop = top;
+    }
+  });
+  // Past the end of the Challenge (Further reading and below), no cell is current.
+  if (current === stripTargets.length - 1 && (stripTargets[current]?.getBoundingClientRect().bottom ?? 0) < line) current = -1;
+  stripLinks.forEach((link, i) => {
+    if (i === current) link.setAttribute('aria-current', 'true');
+    else link.removeAttribute('aria-current');
+  });
+};
+window.addEventListener('scroll', () => {
+  if (!stripFrame) stripFrame = requestAnimationFrame(markCurrentExhibit);
+}, { passive: true });
+window.addEventListener('resize', markCurrentExhibit);
+window.addEventListener('hashchange', markCurrentExhibit);
+markCurrentExhibit();
