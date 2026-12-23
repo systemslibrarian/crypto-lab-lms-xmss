@@ -125,7 +125,8 @@ Python. It runs in the page, in a separate worker, and every game starts it agai
   limited to one signature, wins none: by RFC 8554 section 9.3, if no message depth goes down and
   one goes up, the checksum goes down, so one signature never reaches every position. Against the durable counter
   the same solution wins none, because only one signature comes from leaf q.
-- **The Python kit.** The page offers `lms-xmss-python-kit.zip`, built from [`python/`](python/):
+- **The Python kit.** Use your own or trusted Python files. The native kit runs them with
+  your local account’s permissions. The page offers `lms-xmss-python-kit.zip`, built from [`python/`](python/):
   a starter, the worked solution, `oracle.py` (a separate standard-library version of LM-OTS and
   of the game), `run_game.py`, and tests that reproduce RFC 8554 Appendix F Test Case 2 and a
   fixture made with pyhsslms 2.0.1. Run `python3 run_game.py starters/rollback.py` in that folder.

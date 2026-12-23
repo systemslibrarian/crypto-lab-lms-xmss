@@ -6,6 +6,9 @@ on your own computer. You need Python 3.10 or newer. There is nothing to install
 
 ## Start here
 
+Run only your own or trusted Python files. The native kit runs them with your local account’s
+permissions, including access to files and the network available to that account.
+
 1. Open `starters/rollback.py` and read it. It already has the RFC 8554 helpers: `digits()` gives
    the 34 chain depths for a randomizer C and a message, `chain()` hashes a value forward,
    `parse()` splits a signature and `pack()` joins one.
