@@ -154,7 +154,7 @@ npm run gate:phase4   # live index-reuse forgery is accepted by the real key
 ```bash
 npm ci
 npm run typecheck
-npm test                          # 13 Python kit tests, gates 1–4, then 11 Vitest Challenge tests
+npm test                          # 20 Python kit tests, gates 1–4, then 11 Vitest Challenge tests
 npm run build                     # reading-list check, type-check, production build with the Python kit
 npm run test:a11y                 # 36 Playwright tests in 9 files, 16 of them in e2e/challenge.spec.ts
 npm run test:challenge-mutations  # 57 deliberate mistakes in the Challenge rules, each caught by a named test

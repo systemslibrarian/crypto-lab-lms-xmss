@@ -51,8 +51,11 @@ calls stops the game as an error.
 
 `run_game.py` plays 10 games. It prints what happened in each game (when you play 20 games or
 fewer), then your success rate with a 95% interval. Add `--trials 20` to play more games. A won
-game says how many signatures it used. The kit has no time limit. The page stops a game after 4
-seconds, and there the time that the page needs to make each signature counts too.
+game says how many signatures it used. The page also counts the time that it needs to make each signature; the kit counts only the time of your program.
+
+As on the page, your program runs in its own Python process and gets only the methods of the oracle.
+The secret values stay in the other process. Your program may use 4 seconds for each game. An error, a
+broken rule or more time than that ends the whole run, and the stopped game is not a win and not a loss.
 
 ## What is in the kit
 
@@ -60,6 +63,7 @@ seconds, and there the time that the page needs to make each signature counts to
 - `solutions/`: one worked answer. Try it yourself first.
 - `oracle.py`: the signer, the LM-OTS verifier and the rules of the game, in plain Python.
 - `run_game.py`: plays the games and counts the wins.
+- `labkit/separate_process.py`: runs your program in its own process.
 - `labkit/`: small helper functions. You do not need to read it.
 - `tests/` and `fixtures/`: checks for the kit itself. Run them with
   `python3 -m unittest discover -s tests`. The fixture holds RFC 8554 Appendix F Test Case 2 and
