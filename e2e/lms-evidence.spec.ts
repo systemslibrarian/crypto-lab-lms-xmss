@@ -81,6 +81,12 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(status).toHaveText('Signing the displayed message.');
   await page.keyboard.press('Enter');
   await signAgain.evaluate(node => (node as HTMLButtonElement).click());
+  const replace = page.getByRole('button', { name: 'Generate LMS Keypair' });
+  await replace.press('Enter');
+  await expect(page.locator('#lms-progress')).toHaveText('Ready');
+  await expect(replace).toHaveAttribute('aria-disabled', 'true');
+  await expect(replace).toBeFocused();
+  await sign.focus();
   await page.evaluate(() => window.dispatchEvent(new Event('complete-lms-signing')));
   await expect(status).toContainText('Signed with q=0. Verify=valid.');
   const preview = page.locator('#lms-signature');
@@ -89,6 +95,7 @@ test('LMS signing and its authentication path follow the current message', async
   await expect(sign).toBeFocused();
   await expect(sign).toBeEnabled();
   await expect(signAgain).toBeEnabled();
+  await expect(replace).toBeEnabled();
   await expect(meter).toHaveAttribute('aria-valuenow', '1');
   await expect(indexLog).toHaveText('Classroom index log saved in this browser (1 used).');
   await expect(page.locator('#leaf-info')).toHaveText('Leaf 0: USED (unsafe to reuse)');

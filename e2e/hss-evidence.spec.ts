@@ -28,6 +28,12 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(sign).toHaveAttribute('aria-disabled', 'true');
   await expect(sign).toBeFocused();
   await page.keyboard.press('Enter');
+  const replace = page.getByRole('button', { name: 'Generate HSS Keypair' });
+  await replace.press('Enter');
+  await expect(page.locator('#hss-progress')).toHaveText('Ready');
+  await expect(replace).toHaveAttribute('aria-disabled', 'true');
+  await expect(replace).toBeFocused();
+  await sign.focus();
   await page.evaluate(() => window.dispatchEvent(new Event('complete-classroom-signing')));
   const result = page.getByRole('status', { name: 'HSS signature result' });
   const preview = page.locator('#hss-sig');
@@ -37,6 +43,7 @@ test('honest HSS signing clears evidence when the message changes', async ({ pag
   await expect(message).toHaveAccessibleDescription(/UTF-8.*line feed \(LF\)\.$/);
   expect(await preview.getAttribute('role')).toBeNull();
   await expect(sign).toBeEnabled();
+  await expect(replace).toBeEnabled();
   await expect(sign).toBeFocused();
   await expect(page.locator('#hss-state')).toContainText('Active child message slots consumed 1 / 1024');
   await expect(page.locator('#hss-state')).toContainText('Message slots unavailable 1');

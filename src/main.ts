@@ -742,15 +742,14 @@ function retireLmsEvidence(): void {
 }
 
 function updateLmsSigningControls(): void {
-  for (const button of document.querySelectorAll<HTMLButtonElement>('#btn-lms-sign, #btn-lms-sign-again')) {
+  for (const button of document.querySelectorAll<HTMLButtonElement>('#btn-lms-keygen, #btn-lms-sign, #btn-lms-sign-again')) {
     if (lmsKeyGenerating || lmsSigning) button.setAttribute('aria-disabled', 'true');
     else button.removeAttribute('aria-disabled');
   }
 }
 
 async function handleLmsKeygen(): Promise<void> {
-  if (lmsKeyGenerating) return;
-  const btn = document.querySelector<HTMLButtonElement>('#btn-lms-keygen');
+  if (lmsKeyGenerating || lmsSigning) return;
   const progress = document.querySelector<HTMLSpanElement>('#lms-progress');
   const exportButton = document.querySelector<HTMLButtonElement>('#btn-export-state');
   const exportPreview = document.querySelector<HTMLTextAreaElement>('#export-box');
@@ -762,7 +761,6 @@ async function handleLmsKeygen(): Promise<void> {
   retireOtsComparison();
   if (exportButton) exportButton.disabled = true;
   if (exportPreview) exportPreview.value = '';
-  btn?.setAttribute('aria-disabled', 'true');
   if (progress) {
     progress.textContent = 'Generating 1,024 leaves. This may take several minutes.';
   }
@@ -807,7 +805,6 @@ async function handleLmsKeygen(): Promise<void> {
     updateLmsSigningControls();
     updatePrerequisiteGates();
     if (exportButton) exportButton.disabled = !lmsPrivateKey;
-    btn?.removeAttribute('aria-disabled');
   }
 }
 
@@ -1239,7 +1236,7 @@ function signaturePreview(signature: Uint8Array): string {
 }
 
 async function handleHssKeygen(): Promise<void> {
-  if (hssKeyGenerating) return;
+  if (hssKeyGenerating || hssSigning) return;
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-keygen');
   const progress = document.querySelector<HTMLSpanElement>('#hss-progress');
   hssKeyGenerating = true;
@@ -1286,6 +1283,7 @@ async function handleHssSign(): Promise<void> {
   const box = document.querySelector<HTMLDivElement>('#hss-sig');
   const status = document.querySelector<HTMLDivElement>('#hss-sign-status');
   const btn = document.querySelector<HTMLButtonElement>('#btn-hss-sign');
+  const keygen = document.querySelector<HTMLButtonElement>('#btn-hss-keygen');
   if (!input || !box || !status) return;
   if (hssKeyGenerating) {
     status.textContent = 'Wait for the new HSS keypair.';
@@ -1312,6 +1310,7 @@ async function handleHssSign(): Promise<void> {
     return [remaining, tally];
   };
   btn?.setAttribute('aria-disabled', 'true');
+  keygen?.setAttribute('aria-disabled', 'true');
   status.textContent = 'Signing the displayed message.';
   try {
     const msg = textEncoder.encode(input.value);
@@ -1346,6 +1345,7 @@ async function handleHssSign(): Promise<void> {
       }
     }
     btn?.removeAttribute('aria-disabled');
+    keygen?.removeAttribute('aria-disabled');
   }
 }
 
