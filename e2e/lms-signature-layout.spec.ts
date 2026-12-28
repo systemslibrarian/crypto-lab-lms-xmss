@@ -1,6 +1,18 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
+test('the LMS deployment examples identify the documented Catalyst models and releases', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 850 });
+  await page.goto('.');
+  const example = page.getByText(/^Shipping examples:/);
+  await expect(example.getByRole('link', {
+    name: 'Catalyst C9610 with IOS XE 26.1.1a and C9350 and C9550 with IOS XE 26.2.1',
+  })).toHaveAttribute('href', /cisco\.com\/.*post-quantum-cryptography\.html$/);
+  await expect(example.getByRole('link', { name: '8000 Series Secure Routers' })).toBeVisible();
+  expect((await new AxeBuilder({ page }).include('li:has(a[href*="post-quantum-cryptography.html"])')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa']).analyze()).violations).toEqual([]);
+});
+
 test('ordinary LMS signature exposes its RFC field offsets and retires them on edit', async ({ page }) => {
   test.setTimeout(250_000);
   await page.setViewportSize({ width: 390, height: 850 });

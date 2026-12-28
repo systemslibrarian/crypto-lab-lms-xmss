@@ -319,7 +319,7 @@ function setupLayout(): void {
           <ul class="bullets">
             <li>Best fit: firmware, boot chains, root code-signing ceremonies, HSM-bound flows.</li>
             <li>Avoid for general web signatures and distributed unconstrained signers.</li>
-            <li>Shipping example: Cisco documents LMS-signed ROMMON bootloaders on Catalyst 9000 Smart Switches and 8000 Series Secure Routers.</li>
+            <li>Shipping examples: Cisco lists LMS-signed ROMMON on <a href="https://www.cisco.com/c/en/us/td/docs/switches/lan/c9000/sec-crypto/tws/trustworthy-systems-guide/post-quantum-cryptography.html">Catalyst C9610 with IOS XE 26.1.1a and C9350 and C9550 with IOS XE 26.2.1</a>. It also documents LMS-signed ROMMON on its <a href="https://blogs.cisco.com/networking/safeguard-your-wan-from-quantum-threats-part-2-the-cnsa-2-0-blueprint">8000 Series Secure Routers</a>.</li>
             <li>Registry entries: TCG assigns TPM_ALG_LMS and TPM_ALG_XMSS. A registry identifier alone does not establish that a particular TPM implements the algorithm.</li>
             <li>Signing policy: CNSA 2.0 approves LMS/XMSS (SP 800-208) for signing firmware and software, under &ldquo;Algorithms Allowed in Specific Applications&rdquo; — not as the only option: NSA&rsquo;s CNSA 2.0 FAQ (Ver. 2.2, October 2026) lists ML-DSA for &ldquo;digital signatures in any use case, including signing firmware and software&rdquo; and states that &ldquo;Validated ML-DSA is approved for all signing use cases&rdquo;; LMS and XMSS are what is available now, having &ldquo;been commercially available longer&rdquo;.</li>
           </ul>
